@@ -48,7 +48,7 @@ export function mountSocial(store) {
   }
   function close() {
     panel.hidden = true;
-    store.set({ socialOpen: false, uiFocus: !!store.state.learnOpen });
+    store.set({ socialOpen: false, uiFocus: !!(store.state.learnOpen || store.state.pcOpen) });
   }
   async function refresh(body) {
     try {
@@ -60,6 +60,7 @@ export function mountSocial(store) {
     }
   }
 
+  store.openSocial = open;
   $('social-close').addEventListener('click', close);
   document.querySelectorAll('[data-open-social]').forEach((b) => b.addEventListener('click', () => (panel.hidden ? open() : close())));
   window.addEventListener('nf:open-learn', () => { if (!panel.hidden) close(); });

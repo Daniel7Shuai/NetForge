@@ -76,6 +76,10 @@ foreach (['garage', 'office', 'datacentre'] as $code) {
 check('the datacentre has its four rooms', array_column(Layout::location('datacentre')['rooms'], 'name'), ['Data hall', 'Power room', 'Operations centre', 'Meeting room']);
 check('the datacentre still has 48 rack spots', count(array_filter(Layout::location('datacentre')['slots'], fn ($s) => $s['kind'] === 'rack')), 48);
 check('the office still has 12 rack spots', count(array_filter(Layout::location('office')['slots'], fn ($s) => $s['kind'] === 'rack')), 12);
+foreach (['garage', 'office', 'datacentre'] as $code) { // the two areas every place has: build at the bench, everything else at the PC
+    $types = array_column(Layout::location($code)['furniture'], 'type');
+    check("the $code has a workbench and a computer desk", [in_array('workbench', $types, true), in_array('pcdesk', $types, true)], [true, true]);
+}
 
 echo "Moving old gear\n";
 $tag = 'zt' . random_int(1000, 9999);
@@ -90,7 +94,7 @@ $qty = fn (string $code) => (int) (Db::one('SELECT quantity FROM inventory WHERE
 try {
     $pc = $dev('pc', 4, 16);                 // on the old desk spot
     $ap = $dev('ap_pt', 23, 3);              // where the switchgear now stands
-    $phone = $dev('smartphone', 25, 6);      // open floor in the power room: stays
+    $phone = $dev('smartphone', 27, 6);      // open floor in the power room: stays
     Db::exec('INSERT INTO cables (user_id, cable_code, a_device_id, a_port, b_device_id, b_port, status) VALUES (?, "copper", ?, "Fa0", ?, "Port0", "up")', [$uid, $pc, $ap]);
     Db::exec('INSERT INTO user_furniture (user_id, item_code, location, tile_x, tile_y) VALUES (?, "server_rack", "datacentre", 20, 9)', [$uid]); // on the new wall
     $srv = $dev('server', 20, 9, 1);
@@ -107,6 +111,13 @@ try {
     Db::exec('UPDATE devices SET tile_x = 23, tile_y = 3 WHERE id = ?', [$phone]);
     MapMigration::run($uid);
     check('it only runs once', Db::one('SELECT 1 x FROM devices WHERE id = ?', [$phone]) !== null, true);
+    // version 6: the new workbenches and computer desks push gear off their tiles
+    Db::exec('UPDATE users SET map_version = 5 WHERE id = ?', [$uid]);
+    $onDesk = $dev('dsl_modem', 28, 13);    // where the operations centre's computer desk is now
+    $beside = $dev('cable_modem', 26, 13);  // next to it: stays
+    MapMigration::run($uid);
+    check('gear on the new computer desk went back', [Db::one('SELECT 1 x FROM devices WHERE id = ?', [$onDesk]), Db::one('SELECT 1 x FROM devices WHERE id = ?', [$beside]) !== null], [null, true]);
+    check('the student is told why', str_contains((string) Db::one('SELECT message FROM event_log WHERE user_id = ? ORDER BY id DESC LIMIT 1', [$uid])['message'], 'workbench and a computer desk'), true);
 } finally {
     Db::exec('DELETE FROM users WHERE id = ?', [$uid]);
 }

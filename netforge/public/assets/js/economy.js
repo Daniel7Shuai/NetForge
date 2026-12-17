@@ -63,7 +63,7 @@ export function mountEconomy(store) {
   /* ---- coins popping out of earning devices ---- */
   const lastPop = new Map(); // device id -> time of its last coin
   setInterval(() => {
-    if (document.hidden || store.state.learnOpen || store.state.socialOpen || store.state.staffOpen || store.state.workshopOpen) return;
+    if (document.hidden || store.state.learnOpen || store.state.socialOpen || store.state.staffOpen || store.state.workshopOpen || store.state.pcOpen) return;
     const now = performance.now();
     for (const d of store.state.devices || []) {
       if (!(d.earning > 0)) continue;

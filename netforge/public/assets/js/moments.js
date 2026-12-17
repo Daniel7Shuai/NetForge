@@ -22,7 +22,7 @@ export async function mountMoments(store) {
   const player = () => store.state.user?.name || store.state.user?.username || 'you';
   const blocked = () => {
     const s = store.state;
-    return s.learnOpen || s.socialOpen || s.staffOpen || s.termOpen || s.workshopOpen || s.rackView || s.attackOpen || s.phoneOpen || s.cutsceneOpen || document.querySelector('.dlg') || document.hidden;
+    return s.learnOpen || s.socialOpen || s.staffOpen || s.termOpen || s.workshopOpen || s.pcOpen || s.rackView || s.attackOpen || s.phoneOpen || s.cutsceneOpen || document.querySelector('.dlg') || document.hidden;
   };
   const until = (ok) => new Promise((resolve) => {
     const t = setInterval(() => { if (ok()) { clearInterval(t); resolve(); } }, 400);

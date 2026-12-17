@@ -398,6 +398,21 @@ const FURNITURE = {
     R(c, bx + 4, by + bh - 1, 7, 3, 'rgba(232,251,255,.10)'); R(c, bx + bw - 11, by + bh - 1, 7, 3, 'rgba(232,251,255,.10)');
   },
   desk: (c, x, y) => desk(c, x, y),
+  pcdesk(c, x, y) { // 3x1: your own computer, where every app is (learning, the server manager, staff...)
+    R(c, x + 1, y + 16, 46, 3, 'rgba(0,0,0,.45)');
+    R(c, x, y + 4, 48, 12, C.k); R(c, x + 1, y + 5, 46, 9, '#2b3a55'); R(c, x + 1, y + 5, 46, 1, '#46597d'); R(c, x + 1, y + 14, 46, 2, '#16203a');
+    R(c, x + 2, y + 15, 2, 3, C.k); R(c, x + 44, y + 15, 2, 3, C.k);
+    R(c, x + 12, y - 6, 22, 14, C.k); R(c, x + 13, y - 5, 20, 11, '#16306b');           // monitor
+    for (const [ax, ay, col] of [[15, -4, C.amber], [18, -4, '#ff7a45'], [15, -1, C.cyan], [18, -1, C.lime], [15, 2, C.violet], [18, 2, '#ffd23d']]) R(c, x + ax, y + ay, 2, 2, col);
+    R(c, x + 13, y + 4, 20, 2, '#0c1530'); R(c, x + 14, y + 4, 3, 1, C.lime);             // taskbar
+    R(c, x + 21, y + 8, 4, 2, C.k); R(c, x + 18, y + 9, 10, 1, C.metal2);                 // stand
+    R(c, x + 14, y + 10, 18, 3, C.k); for (let i = 0; i < 8; i++) R(c, x + 15 + i * 2, y + 11, 1, 1, C.metal3); // keyboard
+    R(c, x + 35, y + 10, 3, 3, C.k); R(c, x + 36, y + 11, 1, 1, C.metal3);               // mouse
+    R(c, x + 39, y - 2, 8, 15, C.k); R(c, x + 40, y - 1, 6, 13, '#1b2436'); R(c, x + 41, y + 1, 4, 1, C.cyan); R(c, x + 41, y + 3, 4, 1, '#0a4b5a'); // tower
+    R(c, x + 3, y + 1, 1, 8, C.metal2); R(c, x + 2, y, 6, 2, C.cyan); R(c, x + 2, y + 9, 4, 2, C.metal2); // lamp
+    R(c, x + 6, y + 10, 5, 3, '#e6ecf2');                                                  // notes
+    R(c, x + 16, y + 18, 14, 4, C.k); R(c, x + 17, y + 18, 12, 3, '#3a4d6e');              // chair back
+  },
   cooling: (c, x, y) => cooling(c, x, y),
   rack: (c, x, y) => rackFrame(c, x, y),
   meeting(c, x, y) { // 5x2: a meeting table with chairs round it

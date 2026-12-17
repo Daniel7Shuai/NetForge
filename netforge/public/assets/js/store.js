@@ -35,6 +35,7 @@ export function createStore() {
       rackView: null,      // {x, y, face: 'front' | 'rear', mount: item code, 'build:<id>' or null, sel: device id | null}
       workshop: null,      // {builds, parts, systems}: servers built by hand (workshop.js)
       workshopOpen: false,
+      pcOpen: false, // sitting at the computer (pc.js)
       rackMenu: null,      // {rack, left, top}: the right-click Front/Rear menu
     },
 

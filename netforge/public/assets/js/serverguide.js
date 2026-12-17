@@ -109,7 +109,7 @@ export async function mountServerGuide(store) {
       return;
     }
     // Ada's speech box is on the map: while the workshop or the rack covers it, the task shows there instead
-    if (talking || s.workshopOpen || s.rackView || said === at) return;
+    if (talking || s.workshopOpen || s.pcOpen || s.rackView || said === at) return;
     said = at;
     talking = true;
     const res = await store.talk(step.say, {}, { skipLabel: 'Stop the guide', task: step.task, waitUntil: () => !active || idx !== at || stepDone(at) });
@@ -121,7 +121,7 @@ export async function mountServerGuide(store) {
   /** Ada offers the guide once, when the first bundle is affordable (or a case is already bought). */
   async function offer() {
     const s = store.state;
-    if (seen.has('srvtut:offer') || !store.tutorialDone || !s.racks.length || s.workshopOpen || s.rackView || s.busy
+    if (seen.has('srvtut:offer') || !store.tutorialDone || !s.racks.length || s.workshopOpen || s.pcOpen || s.rackView || s.busy
       || store.placingItem() || s.cableDraft || builds().some(online)) return;
     const row = s.shop.find((r) => r.code === BUNDLE), have = store.liveCredits ? store.liveCredits() : s.user.credits;
     if (!GOALS.parts(focus()) && !(row && have >= row.price)) return;

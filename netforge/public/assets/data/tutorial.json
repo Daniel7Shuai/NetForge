@@ -72,11 +72,12 @@
       "say": [
         ["teacher", "You’re online! See the coins popping out? Your network now earns credits every second. Watch the wallet at the top."],
         ["teacher", "The laptop does the earning. Routers and switches earn nothing themselves, but every device behind them earns more: your router adds 25%."],
-        ["teacher", "Spend them in the shop, but it only sells what your level allows. You level up by learning: press L for lessons."],
+        ["teacher", "Spend them in the shop, but it only sells what your level allows. You level up by learning."],
+        ["teacher", "Lessons are on your computer, on the desk by the window. Click it, then open Learn. The server manager, staff and the rest are on it too."],
         ["hacker", "Heh. Cute little network, {player}."],
         ["hacker", "Be a shame if someone… came knocking."],
         ["teacher", "Ignore them. That’s {hacker}, and they’ll be back. Learn your lessons and you’ll stop every attack."],
-        ["teacher", "That’s the basics. Open Learn (L) whenever you’re ready. Good luck!"]
+        ["teacher", "That’s the basics. Sit at your computer and open Learn (or press L) whenever you’re ready. Good luck!"]
       ]
     }
   ],
@@ -105,10 +106,10 @@
       },
       {
         "goal": "start",
-        "task": "Open the workshop (N), then click the Slim 1U chassis.",
-        "glow": "#workshop [data-hold^=\"chassis\"], #workshop [data-kind=\"chassis\"], .rail [data-open-workshop]",
+        "task": "Click your workbench (N), then the Slim 1U chassis.",
+        "glow": "#workshop [data-hold^=\"chassis\"], #workshop [data-kind=\"chassis\"], .rail [data-open-bench]",
         "say": [
-          ["teacher", "Parts are here! Open the workshop (N), or click your workbench on the map."],
+          ["teacher", "Parts are here! Click your workbench on the map (or press N)."],
           ["teacher", "A server starts with its case, the chassis. Click the Slim 1U chassis to put it on the workbench."]
         ]
       },

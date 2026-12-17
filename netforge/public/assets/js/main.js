@@ -18,6 +18,7 @@ import { mountServerGuide } from './serverguide.js';
 import { mountWorkshop } from './workshop.js';
 import { mountStaff } from './staff.js';
 import { mountTerminal } from './terminal.js';
+import { mountPC } from './pc.js';
 import './game/story-art.js'; // the story's characters and their portraits
 import './game/device-art.js'; // sprites for the Packet Tracer device catalogue
 import { MapScene } from './game/MapScene.js';
@@ -46,6 +47,7 @@ mountFacility(store);
 mountStaff(store);
 mountTerminal(store);
 mountWorkshop(store);
+mountPC(store);
 
 new Phaser.Game({
   type: Phaser.CANVAS,

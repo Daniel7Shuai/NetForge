@@ -108,7 +108,11 @@ Work Laptop and the console terminal: the shop sells a **Work laptop** (level 2,
 - A checklist beside the terminal: a new hostname, an enable secret, an IP on an interface that's up, and the config saved. A device whose **saved** config passes all four boosts the devices behind it 25% more. It's a bonus only, so an unconfigured network loses nothing.
 - The config is kept per device in `devices.config` (running and startup). `src/Cli.php`, `api/cli.php`, `public/assets/js/terminal.js`. Tests: `php tests/CliTest.php`.
 
-Servers you build: **Workshop (N)** in the left rail, or click the garage workbench.
+Two areas in every place: a **workbench** and a **computer desk** (`pcdesk` in `layout.json`). Click one and you walk over and use it; **N** and **P** (or the rail's two buttons) do the same from anywhere in the place.
+- The **computer** (`public/assets/js/pc.js`, `#pc` in `play.php`) has a desktop with an app for each part of the game away from the map: Learn, Shop, Server Manager, OS Installer, Staff, Guild, Leaderboards, Power & Bills, Places, Investors, Security, Music, Guides and Profile. Apps open their usual panel over the desktop; closing it goes back to the desktop, and Esc leaves the computer. Learn, Staff and Guild moved off the rail onto it; their keys (L, H, G) still work.
+- Garage: the desk is under the window. Office: in the NOC, with the workbench in the room by the server-room door. Datacentre: in the operations centre, with the workbench in the power room. Gear that stood on those tiles goes back to the inventory, once, with a note in the console (`MapMigration`, version 6).
+
+Servers you build: the **workbench** (N) in any place.
 - The start is laptop, then a first server: the garage has one server rack, and the shop's **Starter server bundle** has every part, a PDU, a rack switch and the cables. The desktop comes later (level 4): with someone at it and online, it lifts every rack server in its place by 10% (50% at most).
 - **Workbench**: a chassis first (1U, 2U or 4U), then a board, CPU, RAM, drives and GPUs. Click a part, then a glowing slot; right-click a part to take it out. Sockets (S1, P1), DDR4 or DDR5, case size and slots all have to match, and the shop list shows only what fits.
 - **Install OS**: Anvil Linux is free, Bastion Server costs 25k and earns 10% more. It goes on the first drive; pull that drive and the system goes with it.
@@ -118,7 +122,7 @@ Servers you build: **Workshop (N)** in the left rail, or click the garage workbe
 - Ada's guide walks through the first one (`public/assets/js/serverguide.js`, lines in `data/tutorial.json` under `serverGuide`). "Guide me" on the to-do list starts it again.
 - `src/Servers.php`, `api/build.php`, `public/assets/js/workshop.js`. Tests: `php tests/ServerTest.php`.
 
-Staff: **Staff (H)** in the left rail, hiring in the office and the datacentre only (8 and 16 places).
+Staff: the **Staff** app on your computer (H), hiring in the office and the datacentre only (8 and 16 places).
 - Desktops need someone at them to earn. In the garage you work the first desktop yourself; any more, and every desktop in the office and datacentre, earn nothing until an **earner** is hired for that place. Earners take the desktops in their place, most senior first.
 - Three resumes wait on your desk (name, seniority from Junior to Principal, years, last job, certifications, skills, what they do and what they want). **Hire** or **Reject**, and a new one arrives; there's always at least one earner among them.
 - Roles, by seniority level 1 to 5: **Earners** make their desktop earn x1 to x2 and take about half of it (40 to 62%). **Network admins** lift everything in their place 3% per level and take about half of what they add. **Technicians** run the place 6% cooler per level for 1 to 6% of its income. **Security analysts** block 5% more of each attack per level (the shield is still capped at 75%) for 1 to 6% of all your income.

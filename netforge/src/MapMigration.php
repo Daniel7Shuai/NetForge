@@ -5,7 +5,8 @@ namespace NetForge;
 
 /**
  * Moves a student's gear onto the redesigned office and datacentre (phase 4: rooms and interior walls),
- * and off the tiles where the garage's server rack stands now (version 5).
+ * off the tiles where the garage's server rack stands now (version 5),
+ * and off the new workbenches and computer desks (version 6).
  * Runs once per student, the first time their game loads after the change:
  *  - the datacentre's two desk spots moved from the bottom of the data hall into the operations centre,
  *    and whatever stood on them moves with them;
@@ -15,7 +16,7 @@ namespace NetForge;
  */
 final class MapMigration
 {
-    public const VERSION = 5; // users.map_version once this student's gear is on the current plans
+    public const VERSION = 6; // users.map_version once this student's gear is on the current plans
     /** Old desk spot => new desk spot, in the datacentre. */
     public const DESK_MOVES = [[4, 16, 25, 10], [11, 16, 31, 10]];
 
@@ -33,7 +34,7 @@ final class MapMigration
                     [$nx, $ny, $userId, $ox, $oy]);
             }
             $returned = [];
-            foreach ($version < 4 ? ['garage', 'office', 'datacentre'] : ['garage'] as $loc) {
+            foreach ($version < 4 || $version === 5 ? ['garage', 'office', 'datacentre'] : ['garage'] as $loc) { // v6: a workbench and a computer desk in every place
                 $solid = self::solid($loc);
                 if ($loc === 'garage') { // small gear stood on this bit of floor before the rack did
                     foreach (Layout::slotsFor($loc, ['rack']) as $s) {
@@ -80,7 +81,7 @@ final class MapMigration
             }
             if ($returned) {
                 Rules::log($userId, 'info', sprintf('%s. %s %s in the way, so %s back in your inventory to place again.',
-                    $version < 4 ? 'The office and datacentre have new rooms' : 'There’s a server rack in the garage now', implode(', ', array_unique($returned)), count($returned) === 1 ? 'was' : 'were', count($returned) === 1 ? 'it’s' : 'they’re'));
+                    $version < 4 ? 'The office and datacentre have new rooms' : ($version === 5 ? 'Every place has a workbench and a computer desk now' : 'There’s a server rack in the garage now'), implode(', ', array_unique($returned)), count($returned) === 1 ? 'was' : 'were', count($returned) === 1 ? 'it’s' : 'they’re'));
             }
             Db::exec('UPDATE users SET map_version = ? WHERE id = ?', [self::VERSION, $userId]);
         });

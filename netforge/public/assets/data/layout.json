@@ -5,6 +5,7 @@
   "rows": 12,
   "footprints": {
     "workbench": [4, 1],
+    "pcdesk": [3, 1],
     "shelf": [2, 1],
     "boxes": [1, 2],
     "bike": [2, 1],
@@ -33,7 +34,7 @@
       "bottomWall": true,
       "furniture": [
         {"type": "workbench", "x": 1, "y": 2}, {"type": "shelf", "x": 6, "y": 2},
-        {"type": "toolchest", "x": 18, "y": 2}, {"type": "boxes", "x": 0, "y": 6}, {"type": "bike", "x": 0, "y": 9},
+        {"type": "toolchest", "x": 18, "y": 2}, {"type": "pcdesk", "x": 12, "y": 2}, {"type": "boxes", "x": 0, "y": 6}, {"type": "bike", "x": 0, "y": 9},
         {"type": "car", "x": 13, "y": 4}
       ],
       "slots": [
@@ -72,7 +73,8 @@
         {"type": "desk", "x": 1, "y": 3}, {"type": "desk", "x": 7, "y": 3}, {"type": "desk", "x": 1, "y": 9},
         {"type": "desk", "x": 7, "y": 9}, {"type": "cooling", "x": 26, "y": 3}, {"type": "cooling", "x": 26, "y": 10},
         {"type": "noc", "x": 13, "y": 3}, {"type": "meeting", "x": 3, "y": 14},
-        {"type": "plant", "x": 0, "y": 13}, {"type": "plant", "x": 11, "y": 13}, {"type": "plant", "x": 16, "y": 15}
+        {"type": "plant", "x": 0, "y": 13}, {"type": "plant", "x": 11, "y": 13}, {"type": "plant", "x": 16, "y": 15},
+        {"type": "pcdesk", "x": 14, "y": 7}, {"type": "workbench", "x": 12, "y": 15}
       ],
       "slots": [
         {"kind": "desk", "x": 4, "y": 3, "h": 1}, {"kind": "desk", "x": 10, "y": 3, "h": 1},
@@ -116,7 +118,8 @@
         {"type": "switchgear", "x": 22, "y": 2}, {"type": "batteries", "x": 26, "y": 2}, {"type": "batteries", "x": 28, "y": 2},
         {"type": "genset", "x": 31, "y": 2},
         {"type": "desk", "x": 22, "y": 10}, {"type": "desk", "x": 28, "y": 10}, {"type": "noc", "x": 32, "y": 11},
-        {"type": "meeting", "x": 25, "y": 16}, {"type": "plant", "x": 35, "y": 15}, {"type": "plant", "x": 35, "y": 19}
+        {"type": "meeting", "x": 25, "y": 16}, {"type": "plant", "x": 35, "y": 15}, {"type": "plant", "x": 35, "y": 19},
+        {"type": "pcdesk", "x": 27, "y": 13}, {"type": "workbench", "x": 22, "y": 6}
       ],
       "slots": [
         {"kind": "desk", "x": 25, "y": 10, "h": 1}, {"kind": "desk", "x": 31, "y": 10, "h": 1},

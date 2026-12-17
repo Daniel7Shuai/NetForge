@@ -76,10 +76,8 @@ require __DIR__ . '/../src/views/head.php';
     <button class="tool" data-tool="inspect" aria-label="Inspect (X)" data-tip="Inspect (X): click a device to see every port, its role and what it’s plugged into."><i class="ti ti-zoom-scan"></i><kbd>X</kbd></button>
     <button class="tool" data-tool="remove" aria-label="Remove (Del)" data-tip="Remove (Del): click a device to unplug its cables (they go back to your inventory) or pick it up."><i class="ti ti-trash"></i></button>
     <span class="sep"></span>
-    <button class="tool learn-tool" data-open-learn aria-label="Learn (L)" data-tip="Learn (L): lessons, challenges and exams. Correct answers earn XP, and your level unlocks new gear."><i class="ti ti-book-2"></i><kbd>L</kbd></button>
-    <button class="tool workshop-tool" data-open-workshop aria-label="Workshop (N)" data-tip="Workshop (N): build servers from parts, install an operating system and pick what they host."><i class="ti ti-tools"></i><kbd>N</kbd></button>
-    <button class="tool staff-tool" data-open-staff aria-label="Staff (H)" data-tip="Staff (H): read resumes and hire people for the office and the datacentre. Desktops there need someone at them to earn."><i class="ti ti-id-badge-2"></i><kbd>H</kbd></button>
-    <button class="tool social-tool" data-open-social aria-label="Guild and friends (G)" data-tip="Social (G): your guild and its weekly raid, leaderboards, friends and badges."><i class="ti ti-users-group"></i><kbd>G</kbd></button>
+    <button class="tool pc-tool learn-tool" data-open-pc data-label="Computer (P)" aria-label="Computer (P)" data-tip="Computer (P): walk to your PC. Learn, the server manager, the OS installer, staff, your guild and more are on it."><i class="ti ti-device-desktop"></i><kbd>P</kbd></button>
+    <button class="tool workshop-tool" data-open-bench aria-label="Workbench (N)" data-tip="Workbench (N): walk to your workbench and build servers from parts."><i class="ti ti-tools"></i><kbd>N</kbd></button>
     <button class="tool on" data-tab="inv" aria-label="Inventory (I)" data-tip="Inventory (I): the gear you own. Click a device, or drag it onto a glowing spot on the map."><i class="ti ti-backpack"></i><kbd>I</kbd></button>
     <button class="tool" data-tab="shop" aria-label="Shop (B)" data-tip="Shop (B): spend credits on gear. Your level decides what’s for sale."><i class="ti ti-building-store"></i><kbd>B</kbd></button>
   </nav>
@@ -166,6 +164,49 @@ require __DIR__ . '/../src/views/head.php';
       <div class="ws-list" id="workshop-servers"></div>
     </nav>
     <div class="learn-view" id="workshop-view"></div>
+  </section>
+
+  <section class="pc" id="pc" hidden aria-label="Your computer">
+    <div class="pc-monitor">
+      <div class="pc-screen">
+        <div class="pc-apps">
+        <button type="button" data-open-learn class="pc-app learn-tool" data-label="Learn (L)" data-tip="Learn (L): lessons, challenges and exams. Correct answers earn XP, and your level unlocks new gear."><span class="pc-ico" style="--c: #ffc93d"><i class="ti ti-book-2" aria-hidden="true"></i></span><span class="pc-name">Learn</span></button>
+        <button type="button" class="pc-app" data-app-pc="shop" data-tip="The shop opens beside the map: buy gear, then place it."><span class="pc-ico" style="--c: #ff8a5c"><i class="ti ti-building-store" aria-hidden="true"></i></span><span class="pc-name">Shop</span></button>
+        <button type="button" class="pc-app" data-app-pc="servers" data-tip="Your servers: what each one hosts, how full it is and what it earns."><span class="pc-ico" style="--c: #5cc8ff"><i class="ti ti-server-2" aria-hidden="true"></i></span><span class="pc-name">Server Manager</span></button>
+        <button type="button" class="pc-app" data-app-pc="os" data-tip="Install an operating system on a server you built."><span class="pc-ico" style="--c: #b79cff"><i class="ti ti-disc" aria-hidden="true"></i></span><span class="pc-name">OS Installer</span></button>
+        <button type="button" class="pc-app" data-open-staff data-tip="Staff (H): read resumes and hire people for the office and the datacentre."><span class="pc-ico" style="--c: #6ee7c8"><i class="ti ti-id-badge-2" aria-hidden="true"></i></span><span class="pc-name">Staff</span></button>
+        <button type="button" class="pc-app" data-open-social data-tip="Guild (G): your guild and its weekly raid, friends and badges."><span class="pc-ico" style="--c: #9c8cff"><i class="ti ti-users-group" aria-hidden="true"></i></span><span class="pc-name">Guild</span></button>
+        <button type="button" class="pc-app" data-app-pc="board" data-tip="Where you rank, among your classmates and guilds."><span class="pc-ico" style="--c: #ff8fb8"><i class="ti ti-trophy" aria-hidden="true"></i></span><span class="pc-name">Leaderboards</span></button>
+        <button type="button" class="pc-app" data-app-pc="power" data-tip="Power, cooling and the electricity bill for the place you’re in."><span class="pc-ico" style="--c: #9dff6b"><i class="ti ti-bolt" aria-hidden="true"></i></span><span class="pc-name">Power & Bills</span></button>
+        <button type="button" class="pc-app" data-app-pc="places" data-tip="Travel, or lease a bigger place."><span class="pc-ico" style="--c: #e8f2ff"><i class="ti ti-map-pin" aria-hidden="true"></i></span><span class="pc-name">Places</span></button>
+        <button type="button" class="pc-app" data-app-pc="phone" data-tip="Texts from investors and what your company is worth."><span class="pc-ico" style="--c: #43d17a"><i class="ti ti-chart-line" aria-hidden="true"></i></span><span class="pc-name">Investors</span></button>
+        <button type="button" class="pc-app" data-app-pc="security" data-tip="Your security rating and the attacks you’ve had."><span class="pc-ico" style="--c: #ff6b6b"><i class="ti ti-shield-lock" aria-hidden="true"></i></span><span class="pc-name">Security</span></button>
+        <button type="button" class="pc-app" data-app-pc="music" data-tip="Pick what plays."><span class="pc-ico" style="--c: #ffd9a8"><i class="ti ti-music" aria-hidden="true"></i></span><span class="pc-name">Music</span></button>
+        <button type="button" class="pc-app" data-app-pc="guides" data-tip="Ada’s guides and the keyboard shortcuts."><span class="pc-ico" style="--c: #d6f5ff"><i class="ti ti-help-hexagon" aria-hidden="true"></i></span><span class="pc-name">Guides</span></button>
+        <button type="button" class="pc-app" data-app-pc="profile" data-tip="Your profile, the intro and signing out."><span class="pc-ico" style="--c: #ffe27a"><i class="ti ti-user-circle" aria-hidden="true"></i></span><span class="pc-name">Profile</span></button>
+        </div>
+        <div class="pc-win" id="pc-guides" hidden role="dialog" aria-label="Guides">
+          <header><i class="ti ti-help-hexagon" aria-hidden="true"></i>Guides<button type="button" class="iconbtn" id="pc-guides-close" aria-label="Close the guides"><i class="ti ti-x"></i></button></header>
+          <div class="pc-win-body">
+            <button type="button" class="pc-guide" data-pc-guide="server"><i class="ti ti-server" aria-hidden="true"></i><span>Build a server with Ada<small>Buy the parts, build it, install a system, rack it and cable it.</small></span></button>
+            <button type="button" class="pc-guide" data-pc-guide="intro"><i class="ti ti-movie" aria-hidden="true"></i><span>Watch the intro again<small>How it all started.</small></span></button>
+            <h4>Shortcuts</h4>
+            <dl class="pc-keys">
+              <dt><kbd>P</kbd></dt><dd>Go to your computer</dd><dt><kbd>N</kbd></dt><dd>Go to your workbench</dd>
+              <dt><kbd>L</kbd></dt><dd>Learn</dd><dt><kbd>H</kbd></dt><dd>Staff</dd><dt><kbd>G</kbd></dt><dd>Guild</dd>
+              <dt><kbd>I</kbd> <kbd>B</kbd></dt><dd>Inventory, shop</dd><dt><kbd>V</kbd> <kbd>C</kbd> <kbd>X</kbd></dt><dd>Select, cable, inspect</dd><dt><kbd>Esc</kbd></dt><dd>Close, or leave the computer</dd>
+            </dl>
+          </div>
+        </div>
+        <footer class="pc-bar">
+          <span class="pc-start"><i class="ti ti-hexagon-letter-n" aria-hidden="true"></i>ForgeOS</span>
+          <span class="pc-credits mono" title="Your credits"><i class="ti ti-coins" aria-hidden="true"></i><span id="pc-credits">0</span></span>
+          <span class="pc-clock mono" id="pc-clock"></span>
+          <button type="button" class="pc-leave" id="pc-close">Leave <kbd>Esc</kbd></button>
+        </footer>
+      </div>
+      <div class="pc-brand">NETFORGE</div>
+    </div>
   </section>
 
   <section class="term" id="terminal" role="dialog" aria-modal="true" aria-labelledby="term-title" hidden>

@@ -548,9 +548,10 @@ export class MapScene extends Phaser.Scene {
       return;
     }
     if (p.rightButtonDown()) return;
-    // the garage workbench opens the workshop
-    const bench = layout.LOC.furniture?.find((f) => f.type === 'workbench' && tile.y === f.y && tile.x >= f.x && tile.x < f.x + 4);
-    if (bench && !this.store.placingItem() && !this.deviceAt(tile) && this.store.state.tool === 'select') { this.store.openWorkshop?.('bench'); return; }
+    // every place has a workbench (the workshop) and a computer desk (the PC): walk up to it, then it opens
+    const fixture = this.store.placingItem() || this.deviceAt(tile) || this.store.state.tool !== 'select' ? null
+      : layout.LOC.furniture?.find((f) => (f.type === 'workbench' || f.type === 'pcdesk') && tile.y === f.y && tile.x >= f.x && tile.x < f.x + layout.FOOTPRINTS[f.type][0]);
+    if (fixture) { this.useFixture(fixture); return; }
     if (this.npcAt(tile) && !this.store.placingItem()) { this.store.npcClicked?.(); return; }
     const device = this.deviceAt(tile);
     // point and click: open floor with nothing in hand means "walk there"
@@ -560,6 +561,26 @@ export class MapScene extends Phaser.Scene {
       return;
     }
     this.store.tileClicked(tile, device);
+  }
+
+  /** Walks to a workbench or computer desk and uses it: the workshop or the PC. */
+  useFixture(f) {
+    const open = () => (f.type === 'pcdesk' ? this.store.openPC?.() : this.store.openWorkshop?.('bench'));
+    const w = layout.FOOTPRINTS[f.type][0];
+    const near = [];
+    for (let x = f.x; x < f.x + w; x++) near.push({ x, y: f.y + 1 });
+    near.push({ x: f.x - 1, y: f.y }, { x: f.x + w, y: f.y });
+    if (near.some((t) => t.x === this.tile.x && t.y === this.tile.y)) { open(); return; }
+    if (this.pathTo(near) === null) { open(); return; } // can't get there: use it from here
+    this.walkTo(near).then((ok) => { if (ok) open(); }); // false: another click took over
+  }
+
+  /** The PC (P) and workbench (N) buttons: walk to this place's computer desk or workbench and use it. */
+  walkToFixture(type) {
+    if (this.store.state.uiFocus && !this.store.state.pcOpen) return;
+    if (this.store.state.pcOpen) this.store.closePC?.();
+    const f = layout.LOC.furniture?.find((x) => x.type === type);
+    if (f) this.useFixture(f); else if (type === 'pcdesk') this.store.openPC?.(); else this.store.openWorkshop?.('bench');
   }
 
   /** A quick cross on a tile the player can't walk to. */

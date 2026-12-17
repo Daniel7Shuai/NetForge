@@ -96,7 +96,8 @@ export function mountHud(store) {
     const map = { l: () => document.querySelector('[data-open-learn]').click(),
       g: () => document.querySelector('[data-open-social]').click(),
       h: () => document.querySelector('[data-open-staff]').click(),
-      n: () => document.querySelector('[data-open-workshop]').click(),
+      n: () => store.scene?.walkToFixture('workbench'),
+      p: () => (store.state.pcOpen ? store.closePC?.() : store.scene?.walkToFixture('pcdesk')),
       v: () => store.setTool('select'), c: () => store.setTool('cable'), x: () => store.setTool('inspect'),
       delete: () => store.setTool('remove'), i: () => store.setTab('inv'), b: () => store.setTab('shop'),
       escape: () => { closeMenu(); closePlaces(); store.cancel(); } };
@@ -194,12 +195,13 @@ export function mountHud(store) {
       $('streak').classList.toggle('lit', st.today);
       $('streak').title = `Learning streak: ${st.current} day${st.current === 1 ? '' : 's'} (best ${st.best}).${st.today ? '' : ' Answer a question today to keep it.'}`;
     }
-    const learnBtn = document.querySelector('.learn-tool');
-    let badge = learnBtn.querySelector('.badge');
-    if (!badge) { badge = document.createElement('span'); badge.className = 'badge mono'; learnBtn.append(badge); }
-    badge.textContent = s.user.auditDue;
-    badge.hidden = !s.user.auditDue;
-    learnBtn.setAttribute('aria-label', `Learn (L)${s.user.auditDue ? `, ${s.user.auditDue} audit questions due` : ''}`);
+    for (const learnBtn of document.querySelectorAll('.learn-tool')) { // the Learn app, and the PC button on the rail
+      let badge = learnBtn.querySelector('.badge');
+      if (!badge) { badge = document.createElement('span'); badge.className = 'badge mono'; learnBtn.append(badge); }
+      badge.textContent = s.user.auditDue;
+      badge.hidden = !s.user.auditDue;
+      learnBtn.setAttribute('aria-label', `${learnBtn.dataset.label}${s.user.auditDue ? `, ${s.user.auditDue} audit questions due in Learn` : ''}`);
+    }
     const o = s.objective;
     $('obj-title').textContent = s.user.gameEnded ? 'You saved your dad and bought DataTech. The end!'
       : o ? o.title : 'Keep learning (L) to master topics and unlock new gear';
