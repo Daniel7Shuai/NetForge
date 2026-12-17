@@ -4,7 +4,8 @@ declare(strict_types=1);
 namespace NetForge;
 
 /**
- * Moves a student's gear onto the redesigned office and datacentre (phase 4: rooms and interior walls).
+ * Moves a student's gear onto the redesigned office and datacentre (phase 4: rooms and interior walls),
+ * and off the tiles where the garage's server rack stands now (version 5).
  * Runs once per student, the first time their game loads after the change:
  *  - the datacentre's two desk spots moved from the bottom of the data hall into the operations centre,
  *    and whatever stood on them moves with them;
@@ -14,7 +15,7 @@ namespace NetForge;
  */
 final class MapMigration
 {
-    public const VERSION = 4; // users.map_version once this student's gear is on the current plans
+    public const VERSION = 5; // users.map_version once this student's gear is on the current plans
     /** Old desk spot => new desk spot, in the datacentre. */
     public const DESK_MOVES = [[4, 16, 25, 10], [11, 16, 31, 10]];
 
@@ -26,17 +27,24 @@ final class MapMigration
             return;
         }
         Racks::adopt($userId); // rack gear from before racks had U-slots: mount it, with a PDU
-        Db::transaction(function () use ($userId): void {
-            foreach (self::DESK_MOVES as [$ox, $oy, $nx, $ny]) {
+        Db::transaction(function () use ($userId, $version): void {
+            foreach ($version < 4 ? self::DESK_MOVES : [] as [$ox, $oy, $nx, $ny]) {
                 Db::exec('UPDATE devices SET tile_x = ?, tile_y = ? WHERE user_id = ? AND location = "datacentre" AND tile_x = ? AND tile_y = ? AND rack_u IS NULL',
                     [$nx, $ny, $userId, $ox, $oy]);
             }
             $returned = [];
-            foreach (['office', 'datacentre'] as $loc) {
+            foreach ($version < 4 ? ['garage', 'office', 'datacentre'] : ['garage'] as $loc) {
                 $solid = self::solid($loc);
+                if ($loc === 'garage') { // small gear stood on this bit of floor before the rack did
+                    foreach (Layout::slotsFor($loc, ['rack']) as $s) {
+                        $solid["{$s['x']},{$s['y']}"] = $solid["{$s['x']}," . ($s['y'] + 1)] = true;
+                    }
+                }
                 $anchors = [];
                 foreach (Layout::location($loc)['slots'] as $s) {
-                    $anchors[$s['x'] . ',' . $s['y']] = true;
+                    if ($loc !== 'garage' || $s['kind'] !== 'rack') {
+                        $anchors[$s['x'] . ',' . $s['y']] = true;
+                    }
                 }
                 // bought furniture in the way of walls, built-in furniture or built-in spots (and anything mounted in a bought rack there)
                 $blocked = Layout::staticBlocked($loc);
@@ -66,14 +74,13 @@ final class MapMigration
             }
             // a student standing inside a new wall starts at the entrance
             $u = Db::one('SELECT location, pos_x, pos_y FROM users WHERE id = ?', [$userId]);
-            if (in_array($u['location'], ['office', 'datacentre'], true)
-                && isset(Layout::staticBlocked($u['location'])[$u['pos_x'] . ',' . $u['pos_y']])) {
+            if (isset(Layout::staticBlocked($u['location'])[$u['pos_x'] . ',' . $u['pos_y']])) {
                 $spawn = Layout::location($u['location'])['spawn'];
                 Db::exec('UPDATE users SET pos_x = ?, pos_y = ? WHERE id = ?', [$spawn['x'], $spawn['y'], $userId]);
             }
             if ($returned) {
-                Rules::log($userId, 'info', sprintf('The office and datacentre have new rooms. %s %s in the way, so %s back in your inventory to place again.',
-                    implode(', ', array_unique($returned)), count($returned) === 1 ? 'was' : 'were', count($returned) === 1 ? 'it’s' : 'they’re'));
+                Rules::log($userId, 'info', sprintf('%s. %s %s in the way, so %s back in your inventory to place again.',
+                    $version < 4 ? 'The office and datacentre have new rooms' : 'There’s a server rack in the garage now', implode(', ', array_unique($returned)), count($returned) === 1 ? 'was' : 'were', count($returned) === 1 ? 'it’s' : 'they’re'));
             }
             Db::exec('UPDATE users SET map_version = ? WHERE id = ?', [self::VERSION, $userId]);
         });
@@ -110,8 +117,11 @@ final class MapMigration
         foreach (array_filter([$d['gpu_card'], ...Racks::moduleList($d['modules'])]) as $part) {
             Rules::giveItem($userId, $part);
         }
+        $built = Servers::isBuilt($deviceId); // a hand-built server stays whole, on the parts shelf
         Db::exec('DELETE FROM devices WHERE id = ?', [$deviceId]);
-        Rules::giveItem($userId, $d['item_code']);
+        if (!$built) {
+            Rules::giveItem($userId, $d['item_code']);
+        }
         return $d['label'];
     }
 }

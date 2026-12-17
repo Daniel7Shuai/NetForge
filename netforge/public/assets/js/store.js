@@ -32,7 +32,9 @@ export function createStore() {
       shopGroup: 'all',    // the shop's category filter
       racks: [],           // racks in this place: {x, y, size, powered, bought}
       wishlist: [],        // item codes the student is saving up for
-      rackView: null,      // {x, y, face: 'front' | 'rear', mount: item code | null, sel: device id | null}
+      rackView: null,      // {x, y, face: 'front' | 'rear', mount: item code, 'build:<id>' or null, sel: device id | null}
+      workshop: null,      // {builds, parts, systems}: servers built by hand (workshop.js)
+      workshopOpen: false,
       rackMenu: null,      // {rack, left, top}: the right-click Front/Rear menu
     },
 
@@ -63,7 +65,7 @@ export function createStore() {
         furniture: data.furniture || [], events: data.events || store.state.events,
         user: data.user, inventory: data.inventory, shop: data.shop, objective: data.objective,
         devices: data.devices, cables: data.cables, log: store.mergedLog(), progress: data.progress, locations: data.locations || [],
-        racks: data.racks || [], wishlist: data.wishlist || [], facility: data.facility || null, staff: data.staff || null,
+        racks: data.racks || [], wishlist: data.wishlist || [], facility: data.facility || null, staff: data.staff || null, workshop: data.workshop || null,
       });
     },
 
@@ -83,6 +85,7 @@ export function createStore() {
       const next = !keep && store.state.selectedItem === code ? null : code;
       const item = store.state.inventory.find((i) => i.code === next);
       if (item && item.category === 'cable') { store.set({ cable: code }); store.setTool('cable'); return; }
+      if (item?.partKind && !(item.group === 'gpu' && store.state.devices.some((d) => d.item_code === 'server'))) { store.openWorkshop?.('bench'); return; }
       if (item && item.category === 'part') {
         store.log('info', item.moduleFor
           ? `The ${item.name} is a module: click a device it fits (${item.moduleFor.length} kinds, see its tip) and pick it under Modules.`
@@ -417,6 +420,18 @@ export function createStore() {
         });
         return;
       }
+      if (v.mount.startsWith('build:')) { // a server built in the workshop
+        await store.busyCall(async () => {
+          const id = Number(v.mount.slice(6));
+          const res = await api.build('rack', { build: id, x: v.x, y: v.y, u });
+          store.applyServerState(res.state);
+          store.set({
+            rackView: { ...store.state.rackView, mount: null, sel: res.state.workshop.builds.find((b) => b.id === id)?.deviceId ?? null },
+            lastEvent: { type: res.objectiveDone ? 'objective' : 'mounted', item: v.mount, at: Date.now() },
+          });
+        });
+        return;
+      }
       const code = v.mount;
       await store.rackCall('mount', { item: code, x: v.x, y: v.y, u }, () => {
         const left = store.state.inventory.find((i) => i.code === code)?.quantity || 0;
@@ -432,7 +447,7 @@ export function createStore() {
     chooseMount(code) {
       const v = store.state.rackView;
       if (!v) return;
-      store.set({ selectedItem: code, moving: null, rackView: { ...v, mount: code, face: 'front' } });
+      store.set({ selectedItem: code.startsWith('build:') ? null : code, moving: null, rackView: { ...v, mount: code, face: 'front' } });
     },
     shift: (deviceId, u) => store.rackCall('shift', { device: deviceId, u }),
     installModule: (deviceId, code) => store.rackCall('module', { device: deviceId, item: code }, () => store.set({ lastEvent: { type: 'module', at: Date.now() } })),

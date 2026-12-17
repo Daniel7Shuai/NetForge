@@ -27,8 +27,8 @@ final class GameState
 
         $inventory = array_map(fn ($r) => ['quantity' => (int) $r['quantity'], 'slotKinds' => Layout::kinds($r['slot_kinds']),
                 'group' => $r['shop_group'], 'furniture' => $r['furniture_type'], 'boost' => (int) $r['boost_pct'],
-                'rackU' => (int) $r['rack_u'], 'moduleFor' => $r['module_for'] ? explode(',', $r['module_for']) : null] + $r, Db::all(
-            'SELECT t.code, t.name, t.category, t.sprite, t.slot_kinds, t.description, t.shop_group, t.furniture_type, t.boost_pct, t.rack_u, t.module_for, i.quantity
+                'rackU' => (int) $r['rack_u'], 'moduleFor' => $r['module_for'] ? explode(',', $r['module_for']) : null, 'partKind' => $r['part_kind']] + $r, Db::all(
+            'SELECT t.code, t.name, t.category, t.sprite, t.slot_kinds, t.description, t.shop_group, t.furniture_type, t.boost_pct, t.rack_u, t.module_for, t.part_kind, i.quantity
                FROM inventory i JOIN item_types t ON t.code = i.item_code
               WHERE i.user_id = ? AND i.quantity > 0 ORDER BY t.category DESC, t.name',
             [$userId]
@@ -48,6 +48,7 @@ final class GameState
             'facilityFor' => $r['category'] === 'upgrade' ? Facility::placesFor($r['facility_for']) : null,
             'installed'   => $r['category'] === 'upgrade' && in_array($r['code'], $facility['upgrades'], true), // already in this place
             'booster'     => in_array($r['shop_group'], \NetForge\Progress\Income::BOOST_GROUPS, true), // boosts what's behind it rather than earning
+            'partKind'    => $r['part_kind'],
             'sprite'      => $r['sprite'],
             'boost'       => (int) $r['boost_pct'],
             'furniture'   => $r['furniture_type'],
@@ -67,12 +68,13 @@ final class GameState
             'topicsLeft'  => $r['code'] === Ending::ITEM ? $topicsLeft : null, // topics to master before DataTech can be bought
         ], Db::all(
             'SELECT s.id, s.item_code, s.seller, s.quantity, s.price, s.unlock_level, s.unlock_world, t.code, t.name, t.category, t.description, t.income_per_sec,
-                    t.shop_group, t.boost_pct, t.furniture_type, t.sprite, t.radio, t.rack_u, t.power_w, t.gen_w, t.cool_w, t.facility_for
+                    t.shop_group, t.boost_pct, t.furniture_type, t.sprite, t.radio, t.rack_u, t.power_w, t.gen_w, t.cool_w, t.facility_for, t.part_kind
                FROM shop_items s JOIN item_types t ON t.code = s.item_code ORDER BY s.sort_order, s.id'
         ));
 
         $income = \NetForge\Progress\Income::summary($userId);
         $desks = Staff::desks($userId);
+        $built = Servers::racked($userId);
         $devices = array_map(fn ($r) => [
             'id'        => (int) $r['id'],
             'item_code' => $r['item_code'],
@@ -86,7 +88,9 @@ final class GameState
             'slotKinds' => Layout::kinds($r['slot_kinds']),
             'tier'      => (int) $r['tier'],
             'earning'   => $income['byDevice'][(int) $r['id']] ?? 0, // credits per second, now (0 if offline)
-            'rate'      => (int) round((int) $r['income_per_sec'] * Rules::tierIncome((int) $r['tier']) * (1 + (int) $r['gpu_boost'] / 100)), // per second when online
+            'build'     => $built[(int) $r['id']]['build'] ?? null, // a server built by hand: its id in workshop.builds
+            'plugged'   => $built[(int) $r['id']]['plugged'] ?? true, // its power cable is in
+            'rate'      => $built[(int) $r['id']]['rate'] ?? (int) round((int) $r['income_per_sec'] * Rules::tierIncome((int) $r['tier']) * (1 + (int) $r['gpu_boost'] / 100)), // per second when online
             'netBoost'  => (int) round(\NetForge\Progress\Income::networkBoost($r)), // % boost to end devices behind it (network gear)
             'radio'     => $r['radio'],      // ap, lap, wlc, client (Wi-Fi only) or none
             'siteBoost' => (int) $r['site_boost'],
@@ -101,7 +105,7 @@ final class GameState
             'bays'      => (int) $r['bays'],
             'modules'   => Racks::moduleList($r['modules']),
             'rackBoost' => (int) $r['rack_boost'],
-            'powerW'    => (int) $r['power_w'],
+            'powerW'    => $built[(int) $r['id']]['watts'] ?? (int) $r['power_w'],
             'genW'      => (int) $r['gen_w'],
             'coolW'     => (int) $r['cool_w'],
             'cli'       => Cli::supports($r),                                   // has an IOS console a Work Laptop can open
@@ -169,6 +173,10 @@ final class GameState
             'max' => Staff::PLACES[$location] ?? 0,
         ];
 
-        return compact('user', 'inventory', 'shop', 'devices', 'cables', 'log', 'objective', 'progress', 'locations', 'furniture', 'events', 'racks', 'wishlist', 'facility', 'staff');
+        // the workshop: servers built by hand, and what each could host
+        $workshop = Servers::forClient($userId, $income['byDevice']);
+        $facility['deskBoost'] = \NetForge\Progress\Income::deskBoost($userId)[$location] ?? 0;
+
+        return compact('user', 'inventory', 'shop', 'devices', 'cables', 'log', 'objective', 'progress', 'locations', 'furniture', 'events', 'racks', 'wishlist', 'facility', 'staff', 'workshop');
     }
 }

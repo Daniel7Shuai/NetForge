@@ -30,6 +30,7 @@ Top-down network-building game. PHP 8 + MySQL/MariaDB backend, Phaser 3 map, no 
    C:\xampp\mysql\bin\mysql.exe -u root < database/schema_power.sql
    C:\xampp\mysql\bin\mysql.exe -u root < database/schema_maps.sql
    C:\xampp\mysql\bin\mysql.exe -u root < database/schema_staff.sql
+   C:\xampp\mysql\bin\mysql.exe -u root < database/schema_servers.sql
    C:\xampp\php\php.exe tools/seed-content.php
    ```
    Set `app.timezone` in `config/config.php` to your local zone. PHP and MySQL are kept in step from it; if they disagree, attacks never arrive and weekly raids roll over at the wrong hour.
@@ -106,6 +107,16 @@ Work Laptop and the console terminal: the shop sells a **Work laptop** (level 2,
 - The terminal is a small Cisco IOS: `enable`, `configure terminal`, `hostname`, `enable secret`, `interface` (abbreviations like `int g0/0` and `int vlan 1`), `ip address`, `shutdown` / `no shutdown`, `description`, `show running-config`, `show startup-config`, `show ip interface brief`, `show version`, `copy running-config startup-config` / `write memory`, `do`, `end`, `exit` and `?` help. Mistakes get the real IOS replies (`% Invalid input detected at '^' marker.`, `% Ambiguous command`, `% Bad mask`). A switch takes its IP on `interface Vlan1`, not on a port.
 - A checklist beside the terminal: a new hostname, an enable secret, an IP on an interface that's up, and the config saved. A device whose **saved** config passes all four boosts the devices behind it 25% more. It's a bonus only, so an unconfigured network loses nothing.
 - The config is kept per device in `devices.config` (running and startup). `src/Cli.php`, `api/cli.php`, `public/assets/js/terminal.js`. Tests: `php tests/CliTest.php`.
+
+Servers you build: **Workshop (N)** in the left rail, or click the garage workbench.
+- The start is laptop, then a first server: the garage has one server rack, and the shop's **Starter server bundle** has every part, a PDU, a rack switch and the cables. The desktop comes later (level 4): with someone at it and online, it lifts every rack server in its place by 10% (50% at most).
+- **Workbench**: a chassis first (1U, 2U or 4U), then a board, CPU, RAM, drives and GPUs. Click a part, then a glowing slot; right-click a part to take it out. Sockets (S1, P1), DDR4 or DDR5, case size and slots all have to match, and the shop list shows only what fits.
+- **Install OS**: Anvil Linux is free, Bastion Server costs 25k and earns 10% more. It goes on the first drive; pull that drive and the system goes with it.
+- **Servers**: pick what each one hosts (web, database, cloud storage, game servers, AI). Each kind serves as many customers as the server's scarcest part allows, and pays 25% more for each bonus its parts meet. The card says which part to add.
+- Then mount it in a rack, run a **power cable** from PWR to an outlet on the PDU, and a copper cable from Eth0 to a switch. It's off without the power cable.
+- Numbers: parts and prices are in `database/schema_servers.sql` (`item_types.part_kind`, `spec`), hosting in `Servers::APPS`. One row per server in `server_builds`.
+- Ada's guide walks through the first one (`public/assets/js/serverguide.js`, lines in `data/tutorial.json` under `serverGuide`). "Guide me" on the to-do list starts it again.
+- `src/Servers.php`, `api/build.php`, `public/assets/js/workshop.js`. Tests: `php tests/ServerTest.php`.
 
 Staff: **Staff (H)** in the left rail, hiring in the office and the datacentre only (8 and 16 places).
 - Desktops need someone at them to earn. In the garage you work the first desktop yourself; any more, and every desktop in the office and datacentre, earn nothing until an **earner** is hired for that place. Earners take the desktops in their place, most senior first.
@@ -213,13 +224,11 @@ The database is pre-release: after pulling schema changes, drop `netforge` and r
   - **Power**: nothing in a rack runs without a **PDU** in it. Racks set up before U-slots got a free PDU and their gear was mounted automatically (`Racks::adopt`), so income didn't change.
   - **Misc** (shop section): PDU, UPS (each adds 2 hours of earning while you're away, up to 8), patch panel (8 ports that pass any copper link through), cable management and blanking panels (+3% and +1% to their rack), KVM switch (+5%), load balancer (boosts what's behind it), NAS and SAN storage (earn).
   - **Modules** (shop section): Packet Tracer's interface cards. NM-1CFE, NM-1FFE, NM-1CGE and NM-1FGE add a port to the PT-Router (2 bays) or the 2620XM/2621XM; HWIC-AP-AG-B makes an ISR an access point; WMP300N and WPC300N give a PC or laptop Wi-Fi. Fit and remove them from a device's panel; a module with a cable in it stays until it's unplugged.
-- **To-do list** (bottom left of the map, `public/assets/js/todo.js`): where there are racks, it walks through setting one up (buy a PDU, mount it, a patch panel, a switch, a server, cable the server to the switch, get it online), ticking each step off by itself. Star any item in the shop to save up for it: it joins the list with a progress bar and says when you can afford it. Stars are saved per student (`user_wishlist`).
-- **Rack-building guide** (`public/assets/js/racktutorial.js`, lines under `rackGuide` in `tutorial.json`):
-  - **Starting it:** the first time a student is somewhere with racks (after the main tutorial), Ada offers to show them how to build one. **Guide me** on the to-do list starts it any time.
-  - **The kit:** the first time, she hands over a free starter kit, once per student (`Racks::starterKit`): a PDU, a patch panel, a switch, a 2U server, two copper cables and a crossover cable.
-  - **The steps:** open the rack (it pulses on the map), then mount the PDU, the patch panel near the top, the switch under it and the server. Then turn to the rear, cable the server to the switch with copper, and link the switch to the ISP box with the crossover (or to a router with copper).
-  - **How each step works:** Ada explains it, her last line stays up until the task is done (Enter doesn't skip it; inside an open rack the side panel shows the task instead), and the right control glows. A step ends when the game shows it's done, so a reload picks up where the student was. Ada's other tips wait while the guide runs.
-  - **The result:** the finished rack is real: it stays in that office or datacentre and earns.
+- **To-do list** (bottom left of the map, `public/assets/js/todo.js`): until a student has a server of their own online, it lists the steps (buy the parts, build it, install a system, pick what it hosts, mount a PDU, a switch and the server, plug in power, get it online), ticking each one off by itself. Star any item in the shop to save up for it: it joins the list with a progress bar and says when you can afford it. Stars are saved per student (`user_wishlist`).
+- **Server guide** (`public/assets/js/serverguide.js`, lines under `serverGuide` in `tutorial.json`):
+  - **Starting it:** Ada offers it once, when the student can afford the Starter server bundle. **Guide me** on the to-do list starts it any time.
+  - **The steps:** buy the bundle; fit the chassis, board, CPU, memory and drive; install a system; pick what it hosts; mount the PDU at the bottom of the rack, the switch at the top and the server between; then, at the rear, power from PWR to the PDU, copper from Eth0 to the switch, and a crossover from the switch to the router.
+  - **How each step works:** Ada explains it, her last line stays up until the task is done (while the workshop or the rack is open, that screen shows the task instead), and the right control glows. A step ends when the game shows it's done, so a reload picks up where the student was. Ada's other tips wait while the guide runs.
 - **Power, cooling and the electricity bill** (`schema_power.sql`, `src/Facility.php`, `public/assets/js/facility.js`), per place:
   - Every running device draws watts (`item_types.power_w`: a laptop 60 W, a PC 250 W, a server 450 W, a GPU rig up to 1.8 kW). Each place has a grid supply (its `power` block in `layout.json`, with its cooling, room temperature and bill): garage 2.5 kW, office 15 kW, datacentre 80 kW. Going over it browns the place out, and everything there earns supply ÷ load of what it would. **Generators** (portable 3 kW, diesel 25 kW, gas turbine 120 kW) add supply.
   - The load turns into heat. Each place has its own cooling (garage 1.2 kW, office 6 kW, datacentre 30 kW), plus any **cooling units** (desk fan 0.4 kW, portable AC 2.5 kW, in-row cooler 8 kW, CRAC unit 25 kW), which draw power themselves. Temperature = room temperature + 12°C × heat ÷ cooling. Above 30°C everything in that place earns 3% less per degree, down to half.

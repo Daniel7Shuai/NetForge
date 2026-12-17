@@ -548,6 +548,9 @@ export class MapScene extends Phaser.Scene {
       return;
     }
     if (p.rightButtonDown()) return;
+    // the garage workbench opens the workshop
+    const bench = layout.LOC.furniture?.find((f) => f.type === 'workbench' && tile.y === f.y && tile.x >= f.x && tile.x < f.x + 4);
+    if (bench && !this.store.placingItem() && !this.deviceAt(tile) && this.store.state.tool === 'select') { this.store.openWorkshop?.('bench'); return; }
     if (this.npcAt(tile) && !this.store.placingItem()) { this.store.npcClicked?.(); return; }
     const device = this.deviceAt(tile);
     // point and click: open floor with nothing in hand means "walk there"

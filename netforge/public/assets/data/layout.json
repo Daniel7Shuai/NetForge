@@ -27,7 +27,7 @@
       "unlockLevel": 1,
       "leaseCost": 0,
       "power": {"grid": 2500, "cool": 1200, "ambient": 24, "bill": 10},
-      "pitch": "Where it all starts: a workbench, a shelf and a fibre box on the wall.",
+      "pitch": "Where it all starts: a workbench, a shelf, one server rack and a fibre box on the wall.",
       "spawn": {"x": 6, "y": 6},
       "wallRows": 2,
       "bottomWall": true,
@@ -38,7 +38,8 @@
       ],
       "slots": [
         {"kind": "bench", "x": 2, "y": 2, "h": 1}, {"kind": "bench", "x": 3, "y": 2, "h": 1},
-        {"kind": "shelf", "x": 6, "y": 2, "h": 1}, {"kind": "shelf", "x": 7, "y": 2, "h": 1}
+        {"kind": "shelf", "x": 6, "y": 2, "h": 1}, {"kind": "shelf", "x": 7, "y": 2, "h": 1},
+        {"kind": "rack", "x": 9, "y": 2, "h": 2}
       ],
       "fixtures": [
         {"item": "isp_box", "x": 10, "y": 1}

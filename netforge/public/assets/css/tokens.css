@@ -17,6 +17,7 @@
   --lime: #7cff6b;    /* link up, objective done */
   --magenta: #ff3d9a; /* errors, wrong port, link down */
   --violet: #9c8cff;  /* console cable */
+  --power: #e6edf5;   /* power cable */
 
   /* type */
   --ui: "Chakra Petch", system-ui, sans-serif;

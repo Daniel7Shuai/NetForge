@@ -38,14 +38,16 @@ final class Facility
     private static function build(int $userId): array
     {
         $powered = Racks::powered($userId);
+        $built = Servers::racked($userId); // hand-built servers draw what their parts do, once plugged in
         $load = $gen = $cool = [];
-        foreach (Db::all('SELECT d.location, d.tile_x, d.tile_y, d.rack_u, t.power_w, t.gen_w, t.cool_w
+        foreach (Db::all('SELECT d.id, d.location, d.tile_x, d.tile_y, d.rack_u, t.power_w, t.gen_w, t.cool_w
                             FROM devices d JOIN item_types t ON t.code = d.item_code WHERE d.user_id = ?', [$userId]) as $d) {
             $loc = $d['location'];
             if (!Racks::runs($d, $powered)) {
                 continue; // no PDU: it's off, so it draws nothing
             }
-            $load[$loc] = ($load[$loc] ?? 0) + (int) $d['power_w'];
+            $b = $built[(int) $d['id']] ?? null;
+            $load[$loc] = ($load[$loc] ?? 0) + ($b === null ? (int) $d['power_w'] : ($b['plugged'] ? $b['watts'] : 0));
             $gen[$loc] = ($gen[$loc] ?? 0) + (int) $d['gen_w'];
             $cool[$loc] = ($cool[$loc] ?? 0) + (int) $d['cool_w'];
         }

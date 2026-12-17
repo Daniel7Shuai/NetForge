@@ -14,7 +14,8 @@ import { mountEnding } from './ending.js';
 import { mountRackView } from './rackview.js';
 import { mountTodo } from './todo.js';
 import { mountFacility } from './facility.js';
-import { mountRackGuide } from './racktutorial.js';
+import { mountServerGuide } from './serverguide.js';
+import { mountWorkshop } from './workshop.js';
 import { mountStaff } from './staff.js';
 import { mountTerminal } from './terminal.js';
 import './game/story-art.js'; // the story's characters and their portraits
@@ -44,6 +45,7 @@ mountTodo(store);
 mountFacility(store);
 mountStaff(store);
 mountTerminal(store);
+mountWorkshop(store);
 
 new Phaser.Game({
   type: Phaser.CANVAS,
@@ -61,6 +63,6 @@ new Phaser.Game({
 mountTutorial(store);
 // the characters keep turning up after it: tips along the way, the broker, investors
 mountMoments(store);
-mountRackGuide(store); // after the moments: Ada's lines queue through store.talk
+mountServerGuide(store); // after the moments: Ada's lines queue through store.talk
 mountEvents(store);
 mountEnding(store);

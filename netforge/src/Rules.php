@@ -15,6 +15,7 @@ final class Rules
         'crossover' => ['copper'],
         'fiber'     => ['fiber'],
         'console'   => ['console'],
+        'power'     => ['power'],
     ];
 
     public static function cableFits(string $cableKind, string $portKind): bool
@@ -29,6 +30,9 @@ final class Rules
      */
     public static function linkProblem(string $cableKind, array $portA, array $portB): ?string
     {
+        if ($cableKind === 'power') {
+            return ($portA['role'] ?? '') !== ($portB['role'] ?? '') ? null : 'a power cable runs from a server’s PWR inlet to an outlet on the PDU';
+        }
         if ($cableKind !== 'copper' && $cableKind !== 'crossover') {
             return null;
         }
@@ -156,7 +160,12 @@ final class Rules
             if (Db::one('SELECT id FROM cables WHERE a_device_id = ? OR b_device_id = ?', [$deviceId, $deviceId]) !== null) {
                 throw new GameError('Unplug ' . $d['label'] . '’s cables first.');
             }
+            $built = Servers::isBuilt($deviceId); // a hand-built server stays whole: it goes back on the parts shelf
             Db::exec('DELETE FROM devices WHERE id = ?', [$deviceId]);
+            if ($built) {
+                self::log($userId, 'info', 'Took ' . $d['label'] . ' out of the rack. It’s on your parts shelf: open the workshop (N) to change it, or mount it again.');
+                return;
+            }
             self::giveItem($userId, $d['item_code']);
             self::log($userId, 'info', 'Picked up ' . $d['label'] . '.');
         });
@@ -191,9 +200,12 @@ final class Rules
         Db::exec('UPDATE users SET level = ? WHERE id = ?', [$new, $userId]);
         $items = array_column(Db::all(
             'SELECT t.name FROM shop_items s JOIN item_types t ON t.code = s.item_code
-              WHERE s.unlock_level > ? AND s.unlock_level <= ? ORDER BY s.sort_order',
+              WHERE s.unlock_level > ? AND s.unlock_level <= ? GROUP BY t.name ORDER BY MIN(s.sort_order)',
             [$old, $new]
         ), 'name');
+        if (count($items) > 8) {
+            $items = [...array_slice($items, 0, 7), sprintf('and %d more', count($items) - 7)];
+        }
         self::log($userId, 'ok', sprintf('Level %d!%s', $new, $items ? ' You can now buy: ' . implode(', ', $items) . '.' : ''));
     }
 
@@ -204,7 +216,7 @@ final class Rules
     {
         return Db::transaction(function () use ($userId, $shopId): string {
             $row = Db::one(
-                'SELECT s.id, s.item_code, s.quantity, s.price, s.unlock_level, s.unlock_world, s.seller, t.name, t.category, t.facility_for
+                'SELECT s.id, s.item_code, s.quantity, s.price, s.unlock_level, s.unlock_world, s.seller, t.name, t.category, t.facility_for, t.spec
                    FROM shop_items s JOIN item_types t ON t.code = s.item_code WHERE s.id = ?',
                 [$shopId]
             );
@@ -248,11 +260,14 @@ final class Rules
                 Ending::finish($userId);
                 return $row['name'];
             }
-            Db::exec(
-                'INSERT INTO inventory (user_id, item_code, quantity) VALUES (?, ?, ?)
-                 ON DUPLICATE KEY UPDATE quantity = quantity + VALUES(quantity)',
-                [$userId, $row['item_code'], (int) $row['quantity']]
-            );
+            if ($row['category'] === 'bundle') { // several items in one box: they go straight into the inventory
+                foreach (json_decode((string) $row['spec'], true) ?: [] as $code => $n) {
+                    self::giveItem($userId, (string) $code, (int) $n);
+                }
+                self::log($userId, 'ok', sprintf('Bought the %s for %s credits. Its parts are in your inventory.', $row['name'], Money::short($price)));
+                return $row['name'];
+            }
+            self::giveItem($userId, $row['item_code'], (int) $row['quantity']);
             if ($row['seller'] !== null) {
                 Market::recordPurchase($userId, (int) $row['id']);
             }
@@ -561,6 +576,8 @@ final class Rules
                         AND ((a.item_code = ? AND b.item_code = ?) OR (a.item_code = ? AND b.item_code = ?))',
                     [$userId, $goal['cable'], $goal['a'], $goal['b'], $goal['b'], $goal['a']]
                 ) !== null;
+            case 'build': // {"step": "parts" | "built" | "os" | "app" | "online"}: how far any hand-built server has got
+                return Servers::reached($userId, (string) $goal['step']);
             default:
                 return false;
         }

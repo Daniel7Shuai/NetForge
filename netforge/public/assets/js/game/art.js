@@ -6,7 +6,7 @@ export const C = {
   k: '#05070d', cyan: '#2be3ff', amber: '#ffb43d', lime: '#7cff6b', magenta: '#ff3d9a', violet: '#9c8cff',
   metal1: '#1b2436', metal2: '#2c3b56', metal3: '#3a4d6e', deep: '#0a0f19',
 };
-export const CABLE_COLORS = { copper: C.cyan, crossover: C.cyan, fiber: C.amber, console: C.violet };
+export const CABLE_COLORS = { copper: C.cyan, crossover: C.cyan, fiber: C.amber, console: C.violet, power: '#e6edf5' };
 
 const R = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
 

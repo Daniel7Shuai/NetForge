@@ -7,6 +7,7 @@ export const CABLE_FITS = {
   crossover: ['copper'],
   fiber: ['fiber'],
   console: ['console'],
+  power: ['power'],
 };
 
 /** Returns null if the port can take this cable, else the reason it can't. */

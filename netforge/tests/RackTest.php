@@ -125,13 +125,9 @@ try {
     Db::exec('INSERT INTO staff (user_id, name, role, level, salary_pct, location, resume) VALUES (?, "Test Earner", "earner", 1, 50, "office", "{}")', [$uid]); // desktops need someone at them
     $before = $rate();
     Racks::installModule($uid, $pc, 'wmp300n');
-    check('a PC with a WMP300N joins the Wi-Fi', round($rate() - $before, 2), round($pcRate * 1.15, 2));
+    // it earns itself, and lifts the rack servers in the same place by 10%
+    check('a PC with a WMP300N joins the Wi-Fi', round($rate() - $before, 2), round($pcRate * 1.15 + $before * Income::DESK_BOOST / 100, 2));
 
-    echo "Starter kit
-";
-    $before = (int) (Db::one('SELECT quantity FROM inventory WHERE user_id = ? AND item_code = "server"', [$uid])['quantity'] ?? 0);
-    check('the rack guide’s kit comes once', [Racks::starterKit($uid), Racks::starterKit($uid)], [true, false]);
-    check('with a server in it', (int) Db::one('SELECT quantity FROM inventory WHERE user_id = ? AND item_code = "server"', [$uid])['quantity'], $before + 1);
 } finally {
     Db::exec('DELETE FROM users WHERE id = ?', [$uid]);
 }

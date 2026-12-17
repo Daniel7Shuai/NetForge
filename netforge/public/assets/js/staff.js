@@ -35,7 +35,7 @@ export function mountStaff(store) {
     if (panel.hidden) return;
     panel.hidden = true;
     confirmFire = null;
-    store.set({ staffOpen: false, uiFocus: !!(store.state.learnOpen || store.state.socialOpen) });
+    store.set({ staffOpen: false, uiFocus: !!(store.state.learnOpen || store.state.socialOpen || store.state.workshopOpen) });
   }
   store.openStaff = open;
 
@@ -43,6 +43,7 @@ export function mountStaff(store) {
   document.querySelectorAll('[data-open-staff]').forEach((b) => b.addEventListener('click', () => (panel.hidden ? open() : close())));
   window.addEventListener('nf:open-learn', close);
   window.addEventListener('nf:open-social', close);
+  window.addEventListener('nf:open-workshop', close);
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden && store.state.termOpen !== true) { e.preventDefault(); close(); } });
   $('staff-tabs').addEventListener('click', (e) => {
     const b = e.target.closest('[data-tab-staff]');

@@ -126,6 +126,7 @@ function unitBox(c, u, body, trim, detail) { // a rack unit u tall, 16 wide, 4px
   detail(c, h);
 }
 const misc = (u, body, trim, detail) => ({ w: 16, h: u * 4 + 2, off: [0, 0], box: [16, u * 4 + 2], port: [8, u * 4], draw: (c) => unitBox(c, u, body, trim, detail), leds: [] });
+const icon16 = (draw) => ({ w: 16, h: 16, off: [0, 0], box: [16, 16], port: [8, 8], leds: [], draw });
 const MISC = {
   pdu1u: misc(2, '#1b1f27', '#3a4660', (c) => { for (let i = 0; i < 5; i++) R(c, 3 + i * 2, 4, 1, 2, '#05070d'); R(c, 13, 3, 1, 1, '#ff2a3a'); }),
   ups3u: misc(3, '#14171e', '#2a3446', (c, h) => { R(c, 3, 3, 6, 3, '#0a2a33'); R(c, 4, 4, 3, 1, C.lime); R(c, 10, 3, 3, h - 6, '#2a3446'); }),
@@ -134,6 +135,16 @@ const MISC = {
   blank1u: misc(2, '#22262e', '#2e333d', (c) => { R(c, 3, 4, 10, 1, '#191c22'); }),
   kvm1u: misc(2, '#1c2638', '#33446a', (c) => { R(c, 3, 3, 4, 3, '#0a2a33'); R(c, 4, 4, 2, 1, C.cyan); for (let i = 0; i < 3; i++) R(c, 9 + i * 2, 4, 1, 2, '#05070d'); }),
   lb1u: misc(2, '#1c2638', '#33446a', (c) => { R(c, 3, 3, 10, 1, '#d9a03a'); for (let i = 0; i < 4; i++) R(c, 4 + i * 2, 5, 1, 2, '#05070d'); }),
+  // servers built by hand, and their parts
+  srv1u: misc(2, '#26324a', '#4b6392', (c) => { for (let i = 0; i < 4; i++) R(c, 2 + i * 2, 4, 1, 3, '#0d131e'); R(c, 11, 4, 2, 1, C.cyan); R(c, 13, 6, 1, 1, C.lime); }),
+  srv2u: misc(3, '#26324a', '#4b6392', (c, h) => { for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) R(c, 2 + i * 2, 3 + r * 4, 1, 3, '#0d131e'); R(c, 11, 3, 2, h - 6, '#1a2334'); R(c, 13, 3, 1, 1, C.lime); }),
+  srv4u: misc(4, '#26324a', '#4b6392', (c, h) => { for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) R(c, 2 + i * 2, 3 + r * 4, 1, 3, '#0d131e'); R(c, 12, 3, 2, h - 6, '#1a2334'); R(c, 13, 3, 1, 1, C.lime); }),
+  part_board: icon16((c) => { R(c, 1, 1, 14, 14, C.k); R(c, 2, 2, 12, 12, '#1f5a44'); R(c, 2, 2, 12, 1, '#2f7d60'); R(c, 4, 4, 5, 5, '#c9d3de'); R(c, 5, 5, 3, 3, '#8fa0b4'); R(c, 11, 3, 1, 7, '#0d1522'); R(c, 13, 3, 1, 7, '#0d1522'); R(c, 4, 11, 8, 1, '#0d1522'); R(c, 4, 13, 5, 1, '#b08a2e'); }),
+  part_cpu: icon16((c) => { R(c, 2, 2, 12, 12, C.k); R(c, 3, 3, 10, 10, '#1f5a44'); R(c, 4, 4, 8, 8, '#c9d3de'); R(c, 4, 4, 8, 1, '#eef3f7'); R(c, 6, 7, 4, 1, '#7d8ea3'); R(c, 6, 9, 3, 1, '#7d8ea3'); for (let i = 0; i < 4; i++) { R(c, 4 + i * 2, 1, 1, 1, '#d9b24a'); R(c, 4 + i * 2, 14, 1, 1, '#d9b24a'); } }),
+  part_ram: icon16((c) => { R(c, 0, 4, 16, 8, C.k); R(c, 1, 5, 14, 5, '#1f5a44'); for (let i = 0; i < 4; i++) R(c, 2 + i * 3, 6, 2, 3, '#0d1522'); R(c, 1, 10, 6, 1, '#d9b24a'); R(c, 8, 10, 7, 1, '#d9b24a'); }),
+  part_hdd: icon16((c) => { R(c, 2, 1, 12, 14, C.k); R(c, 3, 2, 10, 12, '#8fa0b4'); R(c, 3, 2, 10, 1, '#c9d3de'); c.fillStyle = '#c9d3de'; c.beginPath(); c.arc(8, 7, 4, 0, 7); c.fill(); R(c, 7, 6, 2, 2, '#5d6c7e'); R(c, 9, 9, 1, 3, '#3a4660'); R(c, 4, 12, 3, 1, '#3a4660'); }),
+  part_ssd: icon16((c) => { R(c, 2, 2, 12, 12, C.k); R(c, 3, 3, 10, 10, '#2a3446'); R(c, 3, 3, 10, 1, '#465672'); R(c, 5, 6, 6, 3, C.cyan); R(c, 5, 10, 4, 1, '#5d7491'); }),
+  part_nvme: icon16((c) => { R(c, 0, 5, 16, 6, C.k); R(c, 1, 6, 14, 4, '#22304a'); R(c, 1, 6, 1, 4, '#d9b24a'); R(c, 4, 7, 3, 2, '#0a0f18'); R(c, 8, 7, 3, 2, '#0a0f18'); R(c, 12, 7, 2, 2, C.lime); }),
   nas2u: misc(3, '#2a3446', '#465672', (c, h) => { for (let i = 0; i < 4; i++) R(c, 2 + i * 3, 3, 2, h - 6, '#141a26'); R(c, 14, 3, 1, 1, C.lime); }),
   san3u: misc(4, '#1b1f27', '#3a4660', (c, h) => { for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) R(c, 2 + i * 2, 3 + r * 4, 1, 3, '#2a3446'); R(c, 14, 3, 1, 1, C.amber); }),
   module: { w: 16, h: 10, off: [0, 6], box: [16, 10], port: [8, 8], leds: [], draw: (c) => { R(c, 0, 1, 16, 8, C.k); R(c, 1, 2, 14, 6, '#2c3b56'); R(c, 3, 4, 3, 2, '#05070d'); R(c, 8, 4, 3, 2, C.amber); R(c, 1, 8, 14, 1, '#b08a2e'); } },
@@ -145,6 +156,7 @@ const MISC = {
 export const rackBand = (u, size) => ({ top: 29 - (u + size - 1) * 2, h: size * 2 });
 // what each kind of rack gear looks like from across the room: [body, highlight]
 const BAND = {
+  srv1u: ['#26324a', '#6f95dd'], srv2u: ['#26324a', '#6f95dd'], srv4u: ['#26324a', '#6f95dd'],
   switch1u: ['#1c3a48', '#2be3ff'], router1u: ['#3a2a14', '#ffb43d'], rack2u: ['#2a3446', '#7cff6b'], gpurig: ['#1d2a1c', '#7cff6b'],
   pdu1u: ['#2a1418', '#ff2a3a'], ups3u: ['#14171e', '#7cff6b'], patch1u: ['#9aa7b6', '#eef3f7'], cablemgmt1u: ['#1b1f27', '#2be3ff'],
   blank1u: ['#1a1d23', '#22262e'], kvm1u: ['#1c2638', '#2be3ff'], lb1u: ['#2e2614', '#d9a03a'], nas2u: ['#2a3446', '#9fb3c8'],

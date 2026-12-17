@@ -112,7 +112,7 @@ try {
     $srv = (int) Db::one('SELECT id FROM devices WHERE user_id = ? AND item_code = "server"', [$uid])['id'];
     $give('gpu_card_budget');
     $give('gpu_card_pro');
-    check('card needs a server', err(fn () => Gear::installCard($uid, 999999999, 'gpu_card_budget')), 'GPU cards go in servers.');
+    check('card needs a server', err(fn () => Gear::installCard($uid, 999999999, 'gpu_card_budget')), 'This is for factory-built web servers. Fit GPUs in your own servers at the workbench (N).');
     Gear::installCard($uid, $srv, 'gpu_card_budget');
     check('card used from inventory', $qty('gpu_card_budget'), 0);
     Gear::installCard($uid, $srv, 'gpu_card_pro');

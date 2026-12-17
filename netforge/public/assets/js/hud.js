@@ -14,6 +14,7 @@ const tipOf = (el) => el.dataset.tip || el.title || '';
 
 /** Shop and inventory categories, in Packet Tracer's order. */
 const GROUPS = [
+  ['bundles', 'Bundles', 'ti-package'], ['parts', 'Server parts', 'ti-cpu-2'],
   ['end', 'End devices', 'ti-device-desktop'], ['network', 'Network devices', 'ti-router'], ['wireless', 'Wireless', 'ti-wifi'],
   ['security', 'Security & WAN', 'ti-shield-lock'], ['iot', 'IoT', 'ti-bulb'],
   ['misc', 'Misc', 'ti-server-bolt'], ['modules', 'Modules', 'ti-plug-connected'], ['power', 'Power & cooling', 'ti-bolt'],
@@ -21,11 +22,13 @@ const GROUPS = [
   ['company', 'DataTech', 'ti-building-skyscraper'],
 ];
 const groupOf = (i) => i.group || (i.category === 'cable' ? 'cable' : i.category === 'part' ? 'gpu' : i.category === 'furniture' ? 'furniture' : 'end');
+const PART_KINDS = [['chassis', 'Cases'], ['board', 'Motherboards'], ['cpu', 'CPUs'], ['ram', 'Memory'], ['drive', 'Storage'], ['gpu', 'GPUs']];
 const HOW = {
   device: 'Click it, then a glowing spot on the map (or drag it there).',
   cable: 'Use it with the cable tool (C).',
   furniture: 'Click it, then an open bit of floor on the map.',
   part: 'Click one of your servers to fit it.',
+  build: 'Click it to open the workshop (N) and fit it in a server.',
   module: 'Click a device it fits, then pick it under Modules.',
   upgrade: 'Bought for the place you’re in.',
 };
@@ -88,11 +91,12 @@ export function mountHud(store) {
   /* keyboard shortcuts (ignored while typing in a field) */
   addEventListener('keydown', (e) => {
     if ((e.target instanceof Element && e.target.closest('input, textarea, select')) || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (store.state.learnOpen || store.state.socialOpen || store.state.staffOpen || store.state.termOpen || store.state.attackOpen) return; // panels handle their own keys
+    if (store.state.learnOpen || store.state.socialOpen || store.state.staffOpen || store.state.termOpen || store.state.workshopOpen || store.state.attackOpen) return; // panels handle their own keys
     const k = e.key.toLowerCase();
     const map = { l: () => document.querySelector('[data-open-learn]').click(),
       g: () => document.querySelector('[data-open-social]').click(),
       h: () => document.querySelector('[data-open-staff]').click(),
+      n: () => document.querySelector('[data-open-workshop]').click(),
       v: () => store.setTool('select'), c: () => store.setTool('cable'), x: () => store.setTool('inspect'),
       delete: () => store.setTool('remove'), i: () => store.setTab('inv'), b: () => store.setTab('shop'),
       escape: () => { closeMenu(); closePlaces(); store.cancel(); } };
@@ -292,7 +296,7 @@ export function mountHud(store) {
         b.dataset.category = item.category;
         b.draggable = item.category === 'device' || item.category === 'furniture';
         b.setAttribute('aria-label', `${item.name}, ${item.quantity}`);
-        b.dataset.tip = `${item.name} ×${item.quantity}. ${item.description || ''} ${HOW[item.moduleFor ? 'module' : item.category] || ''}`;
+        b.dataset.tip = `${item.name} ×${item.quantity}. ${item.description || ''} ${HOW[item.moduleFor ? 'module' : item.partKind ? 'build' : item.category] || ''}`;
         b.setAttribute('aria-pressed', String(s.selectedItem === item.code));
         b.append(icon(item));
         b.insertAdjacentHTML('beforeend', `<span class="n">${item.quantity}</span>`);
@@ -331,6 +335,7 @@ export function mountHud(store) {
 
   function shopRow(s, row) {
     const div = document.createElement('div');
+    div.dataset.code = row.code;
     div.className = 'row' + (row.locked ? ' locked' : '') + (row.seller ? ' offer' : '');
     div.append(icon(row));
     const qty = row.quantity > 1 ? `, ${row.quantity} pack` : '';
@@ -417,6 +422,12 @@ export function mountHud(store) {
           if (!famRows.length) continue;
           sec.insertAdjacentHTML('beforeend', `<h5>${famLabel}</h5>`);
           famRows.forEach((r) => sec.append(shopRow(s, r)));
+        }
+      } else if (g === 'parts') {
+        sec.insertAdjacentHTML('beforeend', '<p class="note">The workshop (N) sells these too, and shows only what fits the server you’re building.</p>');
+        for (const [k, kindLabel] of PART_KINDS) {
+          sec.insertAdjacentHTML('beforeend', `<h5>${kindLabel}</h5>`);
+          rows.filter((r) => r.partKind === k).forEach((r) => sec.append(shopRow(s, r)));
         }
       } else {
         rows.forEach((r) => sec.append(shopRow(s, r)));
@@ -580,7 +591,7 @@ export function mountHud(store) {
   /** Who works a desktop: you (the garage's first), an earner, or no one. */
   function workerLine(s, dev) {
     if (dev.item_code !== 'pc') return '';
-    if (dev.worker) return `<p class="tierline on" data-tip="${esc(dev.worker === 'you' ? 'You work this desktop yourself, for free. Any more desktops need staff, and you can only hire in the office or the datacentre.' : `${dev.worker} works this desktop. Staff (H) shows what they do and what they cost.`)}"><span>Worked by</span><span>${esc(dev.worker)}</span></p>`;
+    if (dev.worker) return `<p class="tierline on" data-tip="${esc(dev.worker === 'you' ? 'You work this desktop yourself, for free. Any more desktops need staff, and you can only hire in the office or the datacentre.' : `${dev.worker} works this desktop. Staff (H) shows what they do and what they cost.`)} While it’s online, every rack server here earns 10% more."><span>Worked by</span><span>${esc(dev.worker)}</span></p>`;
     const hire = s.staff?.canHire;
     return `<p class="tierline warn" data-tip="${esc(hire ? 'A desktop needs someone at it to earn. Hire an earner from the resumes in Staff (H).' : 'In the garage you work one desktop yourself. More desktops need staff, and you can only hire in the office or the datacentre.')}"><span>Worked by</span><span>no one</span></p>${hire ? '<button class="wide" data-open-staff><i class="ti ti-id-badge-2" aria-hidden="true"></i>Hire an earner</button>' : ''}`;
   }
@@ -599,7 +610,7 @@ export function mountHud(store) {
   function cardSlot(s, dev) {
     if (dev.item_code !== 'server') return '';
     const fitted = dev.gpuCard && (s.shop.find((r) => r.code === dev.gpuCard) || s.inventory.find((i) => i.code === dev.gpuCard));
-    const cards = s.inventory.filter((i) => i.category === 'part' && !i.moduleFor && i.quantity > 0 && i.code !== dev.gpuCard);
+    const cards = s.inventory.filter((i) => i.group === 'gpu' && i.category === 'part' && i.quantity > 0 && i.code !== dev.gpuCard);
     const now = fitted ? `${esc(fitted.name)}, +${dev.gpuBoost}% income` : 'empty';
     const btns = cards.map((c) => `<button class="act up" data-card="${esc(c.code)}" data-dev="${dev.id}" data-tip="${esc(`Fit the ${c.name.toLowerCase()} in ${dev.label}: +${c.boost}% income.${fitted ? ' The card in it now goes back to your inventory.' : ''}`)}"><i class="ti ti-cpu" aria-hidden="true"></i>Fit +${c.boost}%</button>`).join('');
     const none = cards.length ? '' : `<p class="note">${fitted ? 'No other cards to swap in.' : 'Buy a GPU card in the shop (B), under GPUs, then fit it here.'}</p>`;

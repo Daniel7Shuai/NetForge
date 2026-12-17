@@ -12,6 +12,7 @@ use NetForge\Rules;
  * Network devices (home routers, switches, routers) earn nothing themselves. Instead each one on
  * the path between an end device and the ISP boosts what that device earns by its boost_pct
  * (more at higher tiers), so a well-built network pays and a cable straight to the ISP box doesn't.
+ * Servers built by hand earn what their parts can serve (src/Servers.php), once they're plugged in.
  * Income builds up for at most income_cap_hours while the student is away.
  */
 final class Income
@@ -35,6 +36,14 @@ final class Income
                             FROM devices d JOIN item_types t ON t.code = d.item_code LEFT JOIN item_types g ON g.code = d.gpu_card WHERE d.user_id = ?', [$userId]) as $d) {
             $devices[(int) $d['id']] = $d;
         }
+        // a hand-built server earns by its parts, and is off until its power cable is in
+        foreach (\NetForge\Servers::racked($userId) as $id => $s) {
+            if (!$s['plugged']) {
+                unset($devices[$id]);
+            } elseif (isset($devices[$id])) {
+                $devices[$id]['income_per_sec'] = $s['rate'];
+            }
+        }
         // rack gear only runs in a rack with a PDU; a module can give a device Wi-Fi (or make it an AP)
         $powered = \NetForge\Racks::powered($userId);
         foreach ($devices as $id => $d) {
@@ -47,7 +56,7 @@ final class Income
             }
         }
         $adj = [];
-        foreach (Db::all('SELECT a_device_id a, b_device_id b FROM cables WHERE user_id = ? AND status = "up"', [$userId]) as $c) {
+        foreach (Db::all('SELECT a_device_id a, b_device_id b FROM cables WHERE user_id = ? AND status = "up" AND cable_code <> "power"', [$userId]) as $c) {
             $adj[(int) $c['a']][] = (int) $c['b'];
             $adj[(int) $c['b']][] = (int) $c['a'];
         }
@@ -179,6 +188,22 @@ final class Income
         return min(75, $pct + \NetForge\Staff::shieldPct($userId)); // firewalls plus security analysts
     }
 
+    public const DESK_BOOST = 10; // percent more from every rack server in a place, per desktop worked there
+    public const DESK_MAX = 50;
+
+    /** How much the worked, online desktops in each place lift its rack servers, in percent. */
+    public static function deskBoost(int $userId): array
+    {
+        $desks = \NetForge\Staff::desks($userId);
+        $out = [];
+        foreach (self::online($userId) as $d) {
+            if ($d['item_code'] === 'pc' && isset($desks[(int) $d['id']])) {
+                $out[$d['location']] = min(self::DESK_MAX, ($out[$d['location']] ?? 0) + self::DESK_BOOST);
+            }
+        }
+        return $out;
+    }
+
     /** What one device earns per second on its own: its rate, its tier bonus and any GPU card (before network boosts). */
     public static function deviceRate(array $d): float
     {
@@ -197,6 +222,7 @@ final class Income
         $facility = \NetForge\Facility::all($userId);
         $desks = \NetForge\Staff::desks($userId);
         $admins = \NetForge\Staff::admins($userId);
+        $control = self::deskBoost($userId);
         $by = [];
         $byPlace = [];
         $bill = 0.0;
@@ -214,6 +240,9 @@ final class Income
             }
             if ($r <= 0) {
                 continue;
+            }
+            if ($d['rack_u'] !== null) { // someone at a desktop looks after the servers
+                $r *= 1 + ($control[$d['location']] ?? 0) / 100;
             }
             // network admins lift everything in their place; each takes a share of what they add
             $boost = 0;

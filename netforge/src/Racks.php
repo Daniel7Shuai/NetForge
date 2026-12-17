@@ -75,33 +75,41 @@ final class Racks
     public static function mount(int $userId, string $itemCode, int $x, int $y, ?int $u = null): string
     {
         $item = Db::one('SELECT code, name, category, label_prefix, slot_kinds, rack_u FROM item_types WHERE code = ?', [$itemCode]);
+        if ($item !== null && Servers::isChassis($itemCode)) {
+            throw new GameError('That’s an empty chassis. Build the server at the workbench first (N).');
+        }
         if ($item === null || $item['category'] !== 'device' || !in_array('rack', Layout::kinds($item['slot_kinds']), true)) {
             throw new GameError('That doesn’t go in a rack.');
         }
         $location = Db::one('SELECT location FROM users WHERE id = ?', [$userId])['location'];
-        if (!self::isRack($userId, $location, $x, $y)) {
-            throw new GameError('There’s no rack there.');
-        }
         $inv = Db::one('SELECT quantity FROM inventory WHERE user_id = ? AND item_code = ? FOR UPDATE', [$userId, $itemCode]);
         if ((int) ($inv['quantity'] ?? 0) < 1) {
             throw new GameError(sprintf('You have no %s left. Buy one in the shop.', $item['name']));
         }
         $size = (int) $item['rack_u'];
-        $contents = self::contents($userId, $location, $x, $y);
-        if ($u === null) {
-            $u = self::freeU($contents, $size);
-            if ($u === null) {
-                throw new GameError(sprintf('That rack has no %dU gap left for the %s.', $size, $item['name']));
-            }
-        } elseif (!self::fits($contents, $u, $size)) {
-            throw new GameError(sprintf('The %s is %dU tall: it needs U%d to U%d free in this rack.', $item['name'], $size, $u, $u + $size - 1));
-        }
+        $u = self::spotFor($userId, $location, $x, $y, $size, 'the ' . $item['name'], $u);
         $label = Rules::nextLabel($userId, (string) ($item['label_prefix'] ?: $item['name']));
         Db::exec('INSERT INTO devices (user_id, item_code, label, location, tile_x, tile_y, rack_u) VALUES (?, ?, ?, ?, ?, ?, ?)',
             [$userId, $itemCode, $label, $location, $x, $y, $u]);
         Db::exec('UPDATE inventory SET quantity = quantity - 1 WHERE user_id = ? AND item_code = ?', [$userId, $itemCode]);
         Rules::log($userId, 'ok', sprintf('Mounted %s in the rack at U%d%s.', $label, $u, $size > 1 ? '-' . ($u + $size - 1) : ''));
         return $label;
+    }
+
+    /** The U where something `size` U tall goes in a rack: the one asked for, or the lowest free one. Throws when it doesn't fit. */
+    public static function spotFor(int $userId, string $location, int $x, int $y, int $size, string $what, ?int $u): int
+    {
+        if (!self::isRack($userId, $location, $x, $y)) {
+            throw new GameError('There’s no rack there.');
+        }
+        $contents = self::contents($userId, $location, $x, $y);
+        if ($u === null) {
+            return self::freeU($contents, $size) ?? throw new GameError(sprintf('That rack has no %dU gap left for %s.', $size, $what));
+        }
+        if (!self::fits($contents, $u, $size)) {
+            throw new GameError(sprintf('%s is %dU tall: it needs U%d to U%d free in this rack.', ucfirst($what), $size, $u, $u + $size - 1));
+        }
+        return $u;
     }
 
     /** Slides a mounted device to another U in the same rack (its cables stay plugged in). */
@@ -172,33 +180,6 @@ final class Racks
                         [$userId, self::PDU, Rules::nextLabel($userId, 'PDU'), $loc, $x, $y, $pu]);
                 }
             }
-        });
-    }
-
-    /* ---------- the starter kit for the rack-building guide ---------- */
-
-    /** What Ada hands over to build a first rack: item code => how many. */
-    public const KIT = ['pdu' => 1, 'patch_panel' => 1, 'switch8' => 1, 'server' => 1, 'copper' => 2, 'crossover' => 1];
-
-    /**
-     * Gives the starter kit, once per student, in a place with racks. Returns false if they already had it
-     * (the guide then carries on with whatever they have).
-     */
-    public static function starterKit(int $userId): bool
-    {
-        $location = Db::one('SELECT location FROM users WHERE id = ?', [$userId])['location'];
-        if (!self::inPlace($userId, $location)) {
-            throw new GameError('There are no racks here. Go to the office or the datacentre to build one.');
-        }
-        return Db::transaction(function () use ($userId): bool {
-            if (Db::exec('INSERT IGNORE INTO user_seen (user_id, flag) VALUES (?, "rackkit")', [$userId]) === 0) {
-                return false;
-            }
-            foreach (self::KIT as $code => $n) {
-                Rules::giveItem($userId, $code, $n);
-            }
-            Rules::log($userId, 'ok', 'Ada gave you a starter rack kit: a PDU, a patch panel, a switch, a server and three cables.');
-            return true;
         });
     }
 

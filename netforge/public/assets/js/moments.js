@@ -22,7 +22,7 @@ export async function mountMoments(store) {
   const player = () => store.state.user?.name || store.state.user?.username || 'you';
   const blocked = () => {
     const s = store.state;
-    return s.learnOpen || s.socialOpen || s.staffOpen || s.termOpen || s.attackOpen || s.phoneOpen || s.cutsceneOpen || document.querySelector('.dlg') || document.hidden;
+    return s.learnOpen || s.socialOpen || s.staffOpen || s.termOpen || s.workshopOpen || s.rackView || s.attackOpen || s.phoneOpen || s.cutsceneOpen || document.querySelector('.dlg') || document.hidden;
   };
   const until = (ok) => new Promise((resolve) => {
     const t = setInterval(() => { if (ok()) { clearInterval(t); resolve(); } }, 400);
@@ -69,7 +69,7 @@ export async function mountMoments(store) {
 
   function check() {
     const s = store.state;
-    if (!store.tutorialDone || store.rackGuideActive || !s.user || talking || blocked() || store.walking || s.busy) return;
+    if (!store.tutorialDone || store.serverGuideActive || !s.user || talking || blocked() || store.walking || s.busy) return;
     if (Date.now() - lastTip < GAP) return;
 
     // walking into a new place
@@ -104,7 +104,7 @@ export async function mountMoments(store) {
     const fresh = s.shop.filter((r) => r.unlockLevel === s.user.level && !r.locked && r.unlockLevel > 1);
     if (fresh.length && !seen.has(`level:${s.user.level}`)) {
       const names = [...new Set(fresh.map((r) => r.name.replace(/ \((budget|pro)\)$/, '')))];
-      return tip(`level:${s.user.level}`, 'unlock', { level: s.user.level, list: names.join(', ') });
+      return tip(`level:${s.user.level}`, 'unlock', { level: s.user.level, list: names.length > 6 ? `${names.slice(0, 5).join(', ')} and ${names.length - 5} more` : names.join(', ') });
     }
 
     // GPUs and furniture, explained the first time they're for sale

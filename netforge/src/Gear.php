@@ -75,9 +75,9 @@ final class Gear
         return Db::transaction(function () use ($userId, $deviceId, $cardCode): string {
             $d = Db::one('SELECT id, label, item_code, gpu_card FROM devices WHERE id = ? AND user_id = ? FOR UPDATE', [$deviceId, $userId]);
             if ($d === null || $d['item_code'] !== 'server') {
-                throw new GameError('GPU cards go in servers.');
+                throw new GameError('This is for factory-built web servers. Fit GPUs in your own servers at the workbench (N).');
             }
-            $card = Db::one('SELECT name, boost_pct FROM item_types WHERE code = ? AND category = "part"', [$cardCode]);
+            $card = Db::one('SELECT name, boost_pct FROM item_types WHERE code = ? AND category = "part" AND shop_group = "gpu"', [$cardCode]);
             if ($card === null) {
                 throw new GameError('That isn’t a GPU card.');
             }

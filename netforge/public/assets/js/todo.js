@@ -1,28 +1,29 @@
-// The to-do list on the map: the steps to set up a server rack (where there's a rack),
+// The to-do list on the map: the steps to a first server of your own,
 // and the items the student starred in the shop, with how close they are to affording each.
 // It tells players what to save for, instead of handing them money.
 import { fmt } from './money.js';
 import { esc } from './util.js';
 const KEY = 'nf.todo.open';
 
-/** The rack set-up steps, in order. Each says how to do it and checks itself off. */
-function rackSteps(s) {
+/** The steps to a first server online, in order. Each says how to do it and checks itself off. */
+function serverSteps(s) {
+  const all = s.workshop?.builds || [];
+  // the server furthest along
+  const b = [...all].sort((x, y) => score(y) - score(x))[0];
   const mounted = s.devices.filter((d) => d.rackU != null);
-  const has = (code) => s.inventory.some((i) => i.code === code && i.quantity > 0);
-  const cabled = (a, b) => s.cables.some((c) => (c.a_device_id === a.id && c.b_device_id === b.id) || (c.a_device_id === b.id && c.b_device_id === a.id));
-  const servers = mounted.filter((d) => d.size >= 2 && d.rate > 0);
-  const switches = mounted.filter((d) => d.sprite === 'switch1u');
-  const pdu = mounted.some((d) => d.item_code === 'pdu');
   return [
-    { done: pdu || has('pdu'), text: 'Buy a PDU', how: 'Shop (B) → Misc. A rack has no power without one.' },
-    { done: s.racks.some((r) => r.powered), text: 'Mount the PDU in a rack', how: 'Click a rack on the map, then pick the PDU under “Mount from your inventory”.' },
-    { done: mounted.some((d) => d.item_code === 'patch_panel'), text: 'Mount a patch panel', how: 'Optional but tidy: cables from the room land on it, then go to the switch.', optional: true },
-    { done: switches.length > 0, text: 'Mount a switch', how: 'A 1U switch near the top of the rack. Every server plugs into it.' },
-    { done: servers.length > 0, text: 'Mount a server', how: 'Servers are 2U: pick a U with a free one above it.' },
-    { done: servers.some((sv) => switches.some((sw) => cabled(sv, sw))), text: 'Cable the server to the switch', how: 'Right-click the rack → Rear view. Click the server’s Eth0, then a switch port.' },
-    { done: servers.some((d) => d.earning > 0), text: 'Get the rack online', how: 'Cable the switch up to your router (or the ISP box). The server starts earning.' },
+    { done: !!b || s.inventory.some((i) => i.partKind === 'chassis' && i.quantity > 0), text: 'Buy the parts for a server', how: 'Shop (B), Bundles. The Starter server bundle has everything.', group: 'bundles' },
+    { done: !!b && !b.missing.length, text: 'Build it on the workbench', how: b ? `Workshop (N). It still needs ${b.missing.join(', ')}.` : 'Workshop (N): the case first, then the board, CPU, memory and a drive.' },
+    { done: !!b?.os, text: 'Install an operating system', how: 'Workshop (N), Install OS. Anvil Linux is free.' },
+    { done: !!b?.app, text: 'Pick what it hosts', how: 'Workshop (N), Servers. Web hosting suits a small one.' },
+    { done: s.racks.some((r) => r.powered), text: 'Mount a PDU in a rack', how: 'Click the rack, then pick the PDU. It’s the rack’s power strip.' },
+    { done: mounted.some((d) => d.sprite === 'switch1u'), text: 'Mount a switch', how: 'Near the top of the rack. Every server plugs into it.' },
+    { done: !!b?.deviceId, text: 'Mount your server', how: 'Click the rack and pick it under “Servers you built”.' },
+    { done: !!b?.power, text: 'Plug in its power', how: 'Right-click the rack, Rear view. Power cable from PWR to a PDU outlet.' },
+    { done: !!b?.network, text: 'Get it online', how: 'Copper from Eth0 to the switch, then a crossover from the switch to a LAN port on your router.' },
   ];
 }
+const score = (b) => (b.missing.length ? 0 : 1) + !!b.os + !!b.app + !!b.deviceId + !!b.power + !!b.network;
 
 export function mountTodo(store) {
   const map = document.getElementById('map');
@@ -43,7 +44,7 @@ export function mountTodo(store) {
     }
     const un = e.target.closest('[data-unwish]');
     if (un) { store.wish(un.dataset.unwish, false); return; }
-    if (e.target.closest('[data-rack-guide]')) { store.startRackGuide?.(); return; }
+    if (e.target.closest('[data-server-guide]')) { store.startServerGuide?.(); return; }
     const go = e.target.closest('[data-shop-for]');
     if (go) { store.setTab('shop'); store.set({ shopGroup: go.dataset.shopFor }); }
   });
@@ -55,8 +56,8 @@ export function mountTodo(store) {
 
   function render(s) {
     if (!s.user) return;
-    const steps = s.racks.length && s.user.level >= 4 ? rackSteps(s) : [];
-    const stepsLeft = steps.filter((x) => !x.done && !x.optional).length;
+    const steps = s.racks.length && store.tutorialDone ? serverSteps(s) : [];
+    const stepsLeft = steps.filter((x) => !x.done).length;
     const showSteps = steps.length && stepsLeft > 0;
     const wishes = s.wishlist.map((code) => s.shop.find((r) => r.code === code && !r.seller)).filter(Boolean);
     if (!showSteps && !wishes.length) { el.hidden = true; lastHtml = null; return; }
@@ -66,11 +67,11 @@ export function mountTodo(store) {
     if (open) {
       if (showSteps) {
         const left = steps.filter((x) => !x.done); // finished steps drop off the list; the count shows them
-        const next = left.find((x) => !x.optional);
-        const guide = store.rackGuideActive ? '' : '<button class="tguide" data-rack-guide data-tip="Ada walks you through building a rack, with a free starter kit the first time.">Guide me</button>';
-        body += `<h4>Set up a server rack <span>${steps.length - left.length}/${steps.length}</span></h4>${guide}<ol class="tsteps">${left.map((x) => `
+        const next = left[0];
+        const guide = store.serverGuideActive ? '' : '<button class="tguide" data-server-guide data-tip="Ada walks you through building a server, step by step.">Guide me</button>';
+        body += `<h4>Your first server <span>${steps.length - left.length}/${steps.length}</span></h4>${guide}<ol class="tsteps">${left.map((x) => `
           <li class="${x === next ? 'next' : ''}"><i class="ti ti-circle" aria-hidden="true"></i>
-          <span>${esc(x.text)}${x.optional ? ' <small>(optional)</small>' : ''}${x === next ? `<small class="how">${esc(x.how)}</small>` : ''}</span></li>`).join('')}</ol>`;
+          <span>${esc(x.text)}${x === next ? `<small class="how">${esc(x.how)}</small>` : ''}</span></li>`).join('')}</ol>`;
       }
       if (wishes.length) {
         const have = store.liveCredits ? store.liveCredits() : s.user.credits;

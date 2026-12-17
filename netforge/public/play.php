@@ -77,6 +77,7 @@ require __DIR__ . '/../src/views/head.php';
     <button class="tool" data-tool="remove" aria-label="Remove (Del)" data-tip="Remove (Del): click a device to unplug its cables (they go back to your inventory) or pick it up."><i class="ti ti-trash"></i></button>
     <span class="sep"></span>
     <button class="tool learn-tool" data-open-learn aria-label="Learn (L)" data-tip="Learn (L): lessons, challenges and exams. Correct answers earn XP, and your level unlocks new gear."><i class="ti ti-book-2"></i><kbd>L</kbd></button>
+    <button class="tool workshop-tool" data-open-workshop aria-label="Workshop (N)" data-tip="Workshop (N): build servers from parts, install an operating system and pick what they host."><i class="ti ti-tools"></i><kbd>N</kbd></button>
     <button class="tool staff-tool" data-open-staff aria-label="Staff (H)" data-tip="Staff (H): read resumes and hire people for the office and the datacentre. Desktops there need someone at them to earn."><i class="ti ti-id-badge-2"></i><kbd>H</kbd></button>
     <button class="tool social-tool" data-open-social aria-label="Guild and friends (G)" data-tip="Social (G): your guild and its weekly raid, leaderboards, friends and badges."><i class="ti ti-users-group"></i><kbd>G</kbd></button>
     <button class="tool on" data-tab="inv" aria-label="Inventory (I)" data-tip="Inventory (I): the gear you own. Click a device, or drag it onto a glowing spot on the map."><i class="ti ti-backpack"></i><kbd>I</kbd></button>
@@ -89,6 +90,7 @@ require __DIR__ . '/../src/views/head.php';
       <div class="cablebar" id="cablebar" role="radiogroup" aria-label="Cable type" hidden>
         <button class="on" role="radio" aria-checked="true" data-cable="copper" data-tip="Copper (straight-through): joins unlike devices, like a laptop or router to a switch, or a router to the ISP box."><span class="sw sw-copper"></span>Copper</button>
         <button role="radio" aria-checked="false" data-cable="crossover" data-tip="Crossover: joins like devices, like switch to switch or PC to PC."><span class="sw sw-crossover"></span>Crossover</button>
+        <button role="radio" aria-checked="false" data-cable="power" data-tip="Power: from a server’s PWR inlet to an outlet on the PDU in its rack. It carries no data."><span class="sw sw-power"></span>Power</button>
         <button role="radio" aria-checked="false" data-cable="fiber" data-tip="Fiber: fast links between fibre ports, like the datacentre’s ISP panel and its racks."><span class="sw sw-fiber"></span>Fiber</button>
         <button role="radio" aria-checked="false" data-cable="console" data-tip="Console: plugs into a device’s console port to manage it. It carries no network traffic."><span class="sw sw-console"></span>Console</button>
       </div>
@@ -148,6 +150,22 @@ require __DIR__ . '/../src/views/head.php';
       </div>
     </nav>
     <div class="learn-view" id="staff-view"></div>
+  </section>
+
+  <section class="learn workshop" id="workshop" hidden aria-label="Server workshop">
+    <nav class="learn-nav" aria-label="Workshop">
+      <div class="learn-top">
+        <h2><i class="ti ti-tools" aria-hidden="true"></i>Workshop</h2>
+        <button class="iconbtn" id="workshop-close" aria-label="Back to the map (Esc)"><i class="ti ti-x"></i></button>
+      </div>
+      <div class="worlds" id="workshop-tabs">
+        <button class="world" data-tab-workshop="bench"><i class="ti ti-tool wnum" aria-hidden="true"></i><span class="wtitle">Workbench<small>Fit the parts</small></span></button>
+        <button class="world" data-tab-workshop="os"><i class="ti ti-terminal-2 wnum" aria-hidden="true"></i><span class="wtitle">Install OS<small>Give it a system</small></span></button>
+        <button class="world" data-tab-workshop="servers"><i class="ti ti-server wnum" aria-hidden="true"></i><span class="wtitle">Servers<small>What they host and earn</small></span></button>
+      </div>
+      <div class="ws-list" id="workshop-servers"></div>
+    </nav>
+    <div class="learn-view" id="workshop-view"></div>
   </section>
 
   <section class="term" id="terminal" role="dialog" aria-modal="true" aria-labelledby="term-title" hidden>

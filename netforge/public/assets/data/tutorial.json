@@ -88,50 +88,167 @@
     ["hacker", "Found a door. Mind if I come in?"]
   ],
   "_moments": "Tips the characters give along the way, each shown once. {item}, {price}, {level}, {place}, {list}, {why} are filled in by the game.",
-  "rackGuide": {
-    "_about": "The rack-building guide (racktutorial.js). Each step: what Ada says, the task card, the goal that ends it, and u (which end of the rack to point at when mounting): open, pdu, patch, switch, server, rear, cabled, online. {place} is where the rack is.",
+  "serverGuide": {
+    "_about": "The server guide (serverguide.js). Each step: what Ada says, the task card, the goal that ends it, rack (the work is in the rack: point at it) and u (which end of the rack to point at when mounting).",
     "offer": [
-      ["teacher", "{player}, see those tall black cabinets? They’re server racks, the heart of every server room."],
-      ["teacher", "Want me to show you how to build one, step by step? I’ll give you a starter kit: a PDU, a patch panel, a switch, a server and the cables."]
+      ["teacher", "{player}, you’ve saved enough for a server. A laptop earns pocket money. Servers are the real business."],
+      ["teacher", "Want me to show you how to build one? We’ll buy the parts, put it together, install an operating system and rack it."]
     ],
     "steps": [
-      {"goal": "open", "task": "Click the glowing rack on the map to open it.",
-       "say": [["teacher", "Here’s your kit. Let’s start: walk over to the glowing rack and click it. You’ll see it from the front, as if you’re standing in front of it."],
-               ["teacher", "A rack has 12 slots, called U (rack units), counted from the bottom: U1 to U12. Gear slides in and fills one or more of them."]]},
-      {"goal": "pdu", "u": "bottom", "task": "Mount the Rack PDU: pick it on the right, then click an empty U.",
-       "glow": "#rackview [data-mount-item='pdu'], #rackview button.rv-empty.fits",
-       "say": [["teacher", "First the PDU, the Power Distribution Unit. It powers everything in the rack: without one, nothing in it runs."],
-               ["teacher", "Pick the Rack PDU under “Mount from your inventory”, then click an empty U. Low down is a good spot."]]},
-      {"goal": "patch", "u": "top", "task": "Mount the patch panel near the top of the rack (U12 or U11).",
-       "glow": "#rackview [data-mount-item='patch_panel'], #rackview button.rv-empty.fits",
-       "say": [["teacher", "Next, the patch panel. In a real building the cables from every room end here, so the rack stays tidy. It goes near the top."]]},
-      {"goal": "switch", "u": "top", "task": "Mount the switch just under the patch panel.",
-       "glow": "#rackview [data-mount-item='switch8'], #rackview button.rv-empty.fits",
-       "say": [["teacher", "Now the switch, just under the patch panel. It’s 1U, one slot tall, and every server in the rack plugs into it."]]},
-      {"goal": "server", "u": "bottom", "task": "Mount the server. It’s 2U: pick a U with a free one above it.",
-       "glow": "#rackview [data-mount-item='server'], #rackview button.rv-empty.fits",
-       "say": [["teacher", "And the server! It’s 2U, two slots tall, so pick a U with a free one above it."],
-               ["teacher", "This is what earns: it hosts websites and apps for your clients, once it’s online."]]},
-      {"goal": "rear", "task": "Open the rack and click Rear at the top to turn it around.",
-       "glow": "#rackview [data-act='rear']",
-       "say": [["teacher", "Everything’s in. Cables go in at the back, so let’s turn the rack around. Click Rear at the top."],
-               ["teacher", "Next time, you can also right-click a rack on the map and pick Rear view."]]},
-      {"goal": "cabled", "task": "Pick the copper cable, click the server’s Eth0, then a free switch port.",
-       "glow": "#rackview [data-cable-kind='copper']:not(.on), #rackview:not(:has(.rv-port.from)) .f-server .rv-port.k-copper:not(.up), #rackview .f-switch .rv-port.k-copper:not(.up)",
-       "say": [["teacher", "See the ports? Pick the copper cable on the right, click the server’s Eth0, then a free port on the switch."],
-               ["teacher", "Copper (straight-through) joins unlike ports: the server’s host-style port to the switch’s switch-style port."]]},
-      {"goal": "online", "task": "Link the switch to the ISP box with the crossover cable (or to your router with copper).",
-       "glow": "#rackview [data-cable-kind='crossover']:not(.on), #rackview [data-act='to-map']",
-       "say": [["teacher", "Last step: the switch needs a way out to the internet."],
-               ["teacher", "Pick the crossover cable and click a free switch port. Then click “find it on the map” and click the ISP box."],
-               ["teacher", "The switch and the ISP box both have switch-style ports, so they need a crossover. If you have a router here, cable the switch to it with copper instead."]]}
+      {
+        "goal": "parts",
+        "task": "Buy the Starter server bundle in the shop (Bundles).",
+        "glow": "#pane-shop [data-shop-group=\"bundles\"]:not(.on), #pane-shop [data-code=\"bundle_start\"] .buy, .rail [data-tab=\"shop\"]",
+        "say": [
+          ["teacher", "Open the shop (B) and look under Bundles. The Starter server bundle has every part for your first server, plus a PDU, a switch and the cables."]
+        ]
+      },
+      {
+        "goal": "start",
+        "task": "Open the workshop (N), then click the Slim 1U chassis.",
+        "glow": "#workshop [data-hold^=\"chassis\"], #workshop [data-kind=\"chassis\"], .rail [data-open-workshop]",
+        "say": [
+          ["teacher", "Parts are here! Open the workshop (N), or click your workbench on the map."],
+          ["teacher", "A server starts with its case, the chassis. Click the Slim 1U chassis to put it on the workbench."]
+        ]
+      },
+      {
+        "goal": "board",
+        "task": "Click the board, then the glowing space in the case.",
+        "glow": "#workshop .wb-noboard.fits, #workshop [data-hold^=\"board\"], #workshop [data-kind=\"board\"]",
+        "say": [
+          ["teacher", "Next, the motherboard. Everything else plugs into it. Its socket, S1, says which CPUs it takes."]
+        ]
+      },
+      {
+        "goal": "cpu",
+        "task": "Click the CPU, then the glowing socket.",
+        "glow": "#workshop .s-cpu.fits, #workshop [data-hold^=\"cpu\"], #workshop [data-kind=\"cpu\"]",
+        "say": [
+          ["teacher", "Now the CPU, the brain. An S1 chip only fits an S1 socket: always check that before you buy."]
+        ]
+      },
+      {
+        "goal": "ram",
+        "task": "Click the memory stick, then a glowing slot.",
+        "glow": "#workshop .s-ram.fits, #workshop [data-hold^=\"ram\"], #workshop [data-kind=\"ram\"]",
+        "say": [
+          ["teacher", "Memory holds what the server is working on right now. This board takes DDR4 sticks, and there’s room for two."]
+        ]
+      },
+      {
+        "goal": "drive",
+        "task": "Click the hard drive, then a glowing bay.",
+        "glow": "#workshop .s-drive.fits, #workshop [data-hold^=\"hdd\"], #workshop [data-hold^=\"ssd\"], #workshop [data-kind=\"drive\"]",
+        "say": [
+          ["teacher", "Last part: storage. Hard drives slide into the bays at the front. SSDs go there too, and they’re faster."]
+        ]
+      },
+      {
+        "goal": "os",
+        "task": "Open the Install OS tab and install Anvil Linux.",
+        "glow": "#workshop [data-os=\"anvil\"], #workshop [data-tab-workshop=\"os\"]",
+        "say": [
+          ["teacher", "It starts up, but there’s nothing on the drive yet. It needs an operating system. Anvil Linux is free."]
+        ]
+      },
+      {
+        "goal": "app",
+        "task": "In the Servers tab, pick Web hosting.",
+        "glow": "#workshop [data-app=\"web\"]:not([aria-disabled]), #workshop [data-tab-workshop=\"servers\"]",
+        "say": [
+          ["teacher", "Now pick what it hosts. Each kind needs different parts: the card says how many customers fit, and which part is holding it back. Web hosting suits a small server."]
+        ]
+      },
+      {
+        "goal": "open",
+        "rack": true,
+        "task": "Click the glowing rack on the map.",
+        "glow": "#workshop-close",
+        "say": [
+          ["teacher", "Your server’s ready for the rack."],
+          ["teacher", "A rack has 12 slots, called U, counted from the bottom. Gear slides in and fills one or more of them. Close the workshop if it’s open, then click the glowing rack on the map."]
+        ]
+      },
+      {
+        "goal": "pdu",
+        "rack": true,
+        "u": "bottom",
+        "task": "Mount the Rack PDU at the bottom: pick it, then click U1.",
+        "glow": "#rackview button.rv-empty.fits, #rackview [data-mount-item='pdu']",
+        "say": [
+          ["teacher", "First the PDU, the Power Distribution Unit. It’s the rack’s power strip: without one, nothing in the rack runs."]
+        ]
+      },
+      {
+        "goal": "switch",
+        "rack": true,
+        "u": "top",
+        "task": "Mount the rack switch at the top: pick it, then click U12.",
+        "glow": "#rackview button.rv-empty.fits, #rackview [data-mount-item='switch_mini'], #rackview [data-mount-item^='switch']",
+        "say": [
+          ["teacher", "Then the switch, at the top. Every server in the rack plugs into it."]
+        ]
+      },
+      {
+        "goal": "rack",
+        "rack": true,
+        "u": "bottom",
+        "task": "Pick your server under “Servers you built”, then click a free U.",
+        "glow": "#rackview button.rv-empty.fits, #rackview [data-mount-item^='build:']",
+        "say": [
+          ["teacher", "And now your server. Slide it in anywhere in between."]
+        ]
+      },
+      {
+        "goal": "rear",
+        "rack": true,
+        "task": "Click Rear at the top of the rack.",
+        "glow": "#rackview [data-act='rear']",
+        "say": [
+          ["teacher", "Cables go in at the back. Turn the rack around: click Rear at the top."]
+        ]
+      },
+      {
+        "goal": "power",
+        "rack": true,
+        "task": "Pick the power cable, click the server’s PWR, then an outlet on the PDU.",
+        "glow": "#rackview [data-cable-kind='power']:not(.on), #rackview:has(.rv-port.from) .f-pdu .rv-port:not(.up), #rackview .f-server .rv-port.k-power:not(.up):not(.from)",
+        "say": [
+          ["teacher", "Power first. Pick the power cable, click PWR on your server, then any outlet on the PDU."]
+        ]
+      },
+      {
+        "goal": "data",
+        "rack": true,
+        "task": "Pick the copper cable, click the server’s Eth0, then a switch port.",
+        "glow": "#rackview [data-cable-kind='copper']:not(.on), #rackview:has(.rv-port.from) .f-switch .rv-port.k-copper:not(.up), #rackview .f-server .rv-port.k-copper:not(.up):not(.from)",
+        "say": [
+          ["teacher", "Fans are spinning! Now data. Run a copper cable from the server’s Eth0 to a port on the switch."],
+          ["teacher", "Copper (straight-through) joins unlike ports: a server’s host-style port to a switch’s switch-style port."]
+        ]
+      },
+      {
+        "goal": "online",
+        "task": "Pick the crossover cable, click a free switch port, then “find it on the map” and click your router (a LAN port) or the ISP box.",
+        "glow": "#rackview [data-act='to-map'], #rackview [data-cable-kind='crossover']:not(.on)",
+        "say": [
+          ["teacher", "Last one: the switch needs a way out to the internet."],
+          ["teacher", "A router’s LAN ports are switch-style too, and like joins like with a crossover cable. Run it from a free switch port to a LAN port on your router."]
+        ]
+      }
     ],
     "done": [
-      ["teacher", "Your rack is live! The server’s online and earning, and the rack stays right here in your {place}."],
-      ["teacher", "As you grow, add more servers and cable them to the same switch. And keep an eye on the thermometer up top: racks get hot."]
+      ["teacher", "You’re hosting! Real customers, on a server you built yourself."],
+      ["teacher", "Next, build a second one: the New server bundle has the parts. Then better CPUs, more memory, faster drives, and one day GPUs."],
+      ["teacher", "Watch what each server is short of. The Servers tab tells you which part would fit more customers."]
     ]
   },
   "moments": {
+    "cable:power": [
+      ["teacher", "Power cables run from a server’s PWR inlet to an outlet on the PDU in its rack. A server you built stays off without one."],
+      ["teacher", "It carries electricity, not data: the server still needs a network cable too."]
+    ],
     "cable:copper": [
       ["teacher", "Copper straight-through cable, the everyday one. The wires run pin 1 to pin 1, end to end."],
       ["teacher", "Use it between unlike devices: a laptop or PC to a router’s LAN port or a switch, or your router’s WAN port to the ISP box."]
@@ -186,7 +303,7 @@
       ["teacher", "The ISP panel here is fiber only, so you’ll need fiber cables and gear with Gi ports."]
     ],
     "gpu": [
-      ["teacher", "GPUs are in the shop now. Rigs go in a rack and earn on their own; cards go inside a server and boost what it earns."],
+      ["teacher", "GPUs are in the shop now. Rigs go in a rack and earn on their own; cards go inside a server you build, for AI hosting."],
       ["teacher", "Three sellers: ByteBay is cheap but slower, Apex is the fastest and priciest. Their prices move and stock refills every 20 minutes, so shop around."]
     ],
     "staff": [

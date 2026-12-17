@@ -8,14 +8,14 @@ import { $, esc } from './util.js';
 
 /** Which face a sprite gets in the rack view (anything else: a server face at 2U and up, a switch face at 1U). */
 const FACE = {
-  nas2u: 'storage', san3u: 'storage', gpurig: 'gpu', patch1u: 'patch', kvm1u: 'kvm',
+  srv1u: 'server', srv2u: 'server', srv4u: 'server', nas2u: 'storage', san3u: 'storage', gpurig: 'gpu', patch1u: 'patch', kvm1u: 'kvm',
   router1u: 'router', asa1u: 'router', pdu1u: 'pdu', ups3u: 'ups', blank1u: 'blank', cablemgmt1u: 'cablemgmt',
 };
 const faceOf = (d) => FACE[d.sprite] || (d.size >= 2 ? 'server' : 'switch');
 /** A port's name, short enough to sit under it in a 1U row: Fa0/1 → 1, Gi0/1 → G1, Con0 → Con (the tooltip has the full name). */
-const shortPort = (n) => n.replace(/^Fa0\//, '').replace(/^Gi0\//, 'G').replace(/^Con\d*$/, 'Con'); // module ports (Gi1/0...) keep their full name
+const shortPort = (n) => n.replace(/^Fa0\//, '').replace(/^Gi0\//, 'G').replace(/^Con\d*$/, 'Con').replace(/^Out/, ''); // module ports (Gi1/0...) keep their full name
 /** Cable colours, as on the map. */
-const WIRE = { copper: '#2be3ff', crossover: '#2be3ff', fiber: '#ffb43d', console: '#9c8cff' };
+const WIRE = { copper: '#2be3ff', crossover: '#2be3ff', fiber: '#ffb43d', console: '#9c8cff', power: '#e6edf5' };
 
 function iconCanvas(item) {
   const c = document.createElement('canvas');
@@ -60,17 +60,26 @@ export function mountRackView(store) {
 
   const view = () => store.state.rackView;
   const rack = () => { const v = view(); return v && store.rackAt(v.x, v.y); };
+  /** What's being mounted: an item in hand, or a server built in the workshop ('build:<id>'). */
+  function mounting(s, v) {
+    if (!v.mount) return null;
+    if (!v.mount.startsWith('build:')) return s.inventory.find((i) => i.code === v.mount) || (store.placingItem()?.code === v.mount ? store.placingItem() : null);
+    const b = s.workshop?.builds.find((x) => `build:${x.id}` === v.mount && !x.deviceId);
+    return b ? { name: b.name, rackU: b.stats.u } : null;
+  }
+  const buildOf = (s, d) => (d.build ? s.workshop?.builds.find((b) => b.id === d.build) : null);
   const setView = (patch) => store.set({ rackView: { ...view(), ...patch } });
 
   /* clicks */
   el.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-act], [data-u], [data-dev-sel], [data-rport], [data-mount-item], [data-module], [data-unmodule], [data-unplug], [data-cable-kind], [data-upgrade], [data-term]');
+    const b = e.target.closest('[data-act], [data-u], [data-dev-sel], [data-rport], [data-mount-item], [data-module], [data-unmodule], [data-unplug], [data-cable-kind], [data-upgrade], [data-term], [data-manage]');
     if (!b || b.disabled) return;
     if (b.getAttribute('aria-disabled') === 'true') { if (b.dataset.tip) store.log('warn', b.dataset.tip); return; }
     const s = store.state, v = view(), r = rack();
     if (!v || !r) return;
     if (b.dataset.act === 'close') { store.closeRack(); return; }
     if (b.dataset.act === 'front' || b.dataset.act === 'rear') { setView({ face: b.dataset.act }); return; }
+    if (b.dataset.act === 'stop-guide') { store.stopServerGuide?.(); return; }
     if (b.dataset.act === 'cancel-mount') { store.set({ selectedItem: null, moving: null }); setView({ mount: null }); return; }
     if (b.dataset.act === 'to-map') { store.closeRack(); store.log('you', 'Click the device on the map for the other end. Esc drops the cable.'); return; }
     if (b.dataset.act === 'up' || b.dataset.act === 'down') {
@@ -87,6 +96,7 @@ export function mountRackView(store) {
     if (b.dataset.unmodule) { store.removeModule(Number(b.dataset.dev), Number(b.dataset.unmodule)); return; }
     if (b.dataset.unplug) { store.unplug(Number(b.dataset.unplug)); return; }
     if (b.dataset.upgrade) { store.upgrade(Number(b.dataset.upgrade)); return; }
+    if (b.dataset.manage) { store.openWorkshop('servers', Number(b.dataset.manage)); return; }
     if (b.dataset.term) { store.closeRack(); store.openTerminal(Number(b.dataset.term)); return; }
     if (b.dataset.cableKind) { store.setCable(b.dataset.cableKind); return; }
     if (b.dataset.rport) {
@@ -236,7 +246,7 @@ export function mountRackView(store) {
   /** The cabinet: 12 U from the bottom up, each device across the U it fills. */
   function cabinet(s, v, r) {
     const contents = store.rackContents(r);
-    const item = v.mount && (s.inventory.find((i) => i.code === v.mount) || (store.placingItem()?.code === v.mount ? store.placingItem() : null));
+    const item = mounting(s, v);
     const moving = store.placingItem()?.moveId;
     const size = item ? (item.rackU || s.devices.find((d) => d.id === moving)?.size || 1) : 1;
     const free = new Set(store.rackFree(r));
@@ -263,12 +273,16 @@ export function mountRackView(store) {
     return `<div class="rv-cab ${v.face}"><div class="rv-rack" data-size="${size}" style="grid-template-rows:repeat(${r.size}, var(--u))">${rows.join('')}</div></div>`;
   }
 
+  const plateOf = (d, on) => `<button class="rv-plate" data-dev-sel="${d.id}" data-tip="${esc(`${d.label}: ${d.name || d.item_code}. Click for details.`)}"><b>${esc(d.label)}</b><span class="rv-led ${on}"></span></button>`;
+
   function front(s, d, r) {
-    const on = !r.powered ? 'off' : d.earning > 0 || !d.rate ? 'on' : 'idle'; // amber: an earner that isn't online yet
+    const on = !r.powered || !d.plugged ? 'off' : d.earning > 0 || !d.rate ? 'on' : 'idle'; // amber: an earner that isn't online yet
     const used = store.portsInUse(d.id);
     const k = faceOf(d);
     let body = '';
     if (k === 'server' || k === 'storage' || k === 'gpu') {
+      const own = buildOf(s, d)?.parts.drive; // a hand-built server shows its real bays
+      if (own) return `${plateOf(d, on)}<span class="rv-drives real u${d.size}">${own.map((c, i) => `<i class="${!c ? 'none' : on === 'off' ? '' : i % 3 ? 'g' : 'b'}"></i>`).join('')}</span>`;
       const bays = k === 'storage' ? d.size * 6 : k === 'gpu' ? 0 : 8;
       body = k === 'gpu' ? '<span class="rv-grille"></span><span class="rv-grille"></span>'
         : `<span class="rv-drives">${Array.from({ length: bays }, (_, i) => `<i class="${r.powered ? (i % 3 ? 'g' : 'b') : ''}"></i>`).join('')}</span>`;
@@ -285,7 +299,7 @@ export function mountRackView(store) {
     } else if (k === 'cablemgmt') {
       body = `<span class="rv-fingers">${'<i></i>'.repeat(10)}</span>`;
     }
-    const plate = k === 'blank' ? '' : `<button class="rv-plate" data-dev-sel="${d.id}" data-tip="${esc(`${d.label}: ${d.name || d.item_code}. Click for details.`)}"><b>${esc(d.label)}</b><span class="rv-led ${on}"></span></button>`;
+    const plate = k === 'blank' ? '' : plateOf(d, on);
     return `${plate}${body}${k === 'blank' ? `<button class="rv-plate ghosty" data-dev-sel="${d.id}" aria-label="${esc(d.label)}"></button>` : ''}`;
   }
 
@@ -303,8 +317,9 @@ export function mountRackView(store) {
       else tip = draft ? `Plug the other end of the ${draft.kind} cable into ${p.name}.` : `Plug a ${s.cable} cable into ${p.name}.`;
       return `<button class="rv-port k-${p.kind} ${c ? c.status : ''} ${isFrom ? 'from' : ''} ${!c && !fits ? 'nofit' : ''}" data-rport="${esc(p.name)}" data-rdev="${d.id}" data-tip="${esc(tip)}"><i></i><small>${esc(shortPort(p.name))}</small></button>`;
     }).join('');
-    const psu = k === 'server' || k === 'storage' || k === 'gpu' ? `<span class="rv-psu ${r.powered ? 'on' : ''}"></span><span class="rv-psu ${r.powered ? 'on' : ''}"></span>` : '';
-    const fan = k === 'server' || k === 'storage' || k === 'gpu' || k === 'ups' ? `<span class="rv-fan ${r.powered ? 'spin' : ''}"></span>` : '';
+    const live = r.powered && d.plugged;
+    const psu = k === 'server' || k === 'storage' || k === 'gpu' ? `<span class="rv-psu ${live ? 'on' : ''}"></span>${d.build ? '' : `<span class="rv-psu ${live ? 'on' : ''}"></span>`}` : '';
+    const fan = k === 'server' || k === 'storage' || k === 'gpu' || k === 'ups' ? `<span class="rv-fan ${live ? 'spin' : ''}"></span>` : '';
     const cord = k === 'pdu' ? '<span class="rv-cord">MAINS IN</span>' : '';
     return `<button class="rv-plate" data-dev-sel="${d.id}" aria-label="${esc(d.label)} details"><b>${esc(d.label)}</b></button>${psu}${fan}${cord}<span class="rv-rports">${ports}</span>`;
   }
@@ -315,14 +330,14 @@ export function mountRackView(store) {
     // cable in hand
     if (v.face === 'rear' || draft) {
       const from = draft && s.devices.find((d) => d.id === draft.from.deviceId);
-      const chips = ['copper', 'crossover', 'fiber', 'console'].map((k) => `<button class="rv-chip ${s.cable === k ? 'on' : ''}" data-cable-kind="${k}"><span class="sw sw-${k}"></span>${k} <small>${store.cableCount(k)}</small></button>`).join('');
+      const chips = ['copper', 'crossover', 'power', 'fiber', 'console'].map((k) => `<button class="rv-chip ${s.cable === k ? 'on' : ''}" data-cable-kind="${k}"><span class="sw sw-${k}"></span>${k} <small>${store.cableCount(k)}</small></button>`).join('');
       parts.push(`<section class="rv-sec"><h4>Cable</h4><div class="rv-chips">${chips}</div>
         ${draft ? `<p class="rv-note on">In hand: ${esc(draft.kind)} from ${esc(from?.label || '?')} ${esc(draft.from.port)}. Click a port here for the other end, or <button class="linkbtn" data-act="to-map">find it on the map</button>.</p>`
-        : '<p class="rv-note">Click a port to plug a cable in. Servers go to a switch, the switch to your router or the ISP.</p>'}</section>`);
+        : '<p class="rv-note">Click a port to plug a cable in. A server needs two: power from PWR to the PDU, and data from Eth0 to a switch. The switch goes to your router or the ISP box.</p>'}</section>`);
     }
     // choosing where to mount
     if (v.mount) {
-      const it = s.inventory.find((i) => i.code === v.mount) || store.placingItem();
+      const it = mounting(s, v);
       parts.push(`<section class="rv-sec hl"><h4>Mounting ${esc(it?.name || v.mount)}</h4><p class="rv-note">Pick a glowing U on the left. It fills ${it?.rackU || 1}U, from that U up.</p>
         <button class="rv-btn" data-act="cancel-mount">Cancel</button></section>`);
     }
@@ -333,21 +348,28 @@ export function mountRackView(store) {
     if (!v.mount) {
       const gear = s.inventory.filter((i) => i.category === 'device' && i.quantity > 0 && i.slotKinds?.includes('rack'));
       const list = gear.map((i) => `<button class="rv-item" data-mount-item="${esc(i.code)}" data-tip="${esc(`Mount the ${i.name} in this rack (${i.rackU || 1}U).`)}"><span data-icon="${esc(i.code)}"></span>${esc(i.name)}<small>${i.rackU || 1}U · ×${i.quantity}</small></button>`).join('');
+      const ready = (s.workshop?.builds || []).filter((b) => !b.deviceId);
+      if (ready.length) {
+        parts.push(`<section class="rv-sec"><h4>Servers you built</h4>${ready.map((b) => `<button class="rv-item" data-mount-item="build:${b.id}" ${b.missing.length ? 'aria-disabled="true"' : ''} data-tip="${esc(b.missing.length ? `${b.name} still needs ${b.missing.join(', ')}. Finish it in the workshop (N).` : `Mount ${b.name} in this rack (${b.stats.u}U).`)}"><i class="ti ti-server" aria-hidden="true"></i>${esc(b.name)}<small>${b.missing.length ? 'not finished' : `${b.stats.u}U`}</small></button>`).join('')}</section>`);
+      }
       parts.push(`<section class="rv-sec"><h4>Mount from your inventory</h4>${list || '<p class="rv-note">Nothing for a rack in your inventory. Rack gear is in the shop: Misc has PDUs, patch panels and more.</p>'}</section>`);
     }
-    if (s.guideTask) parts.unshift(`<section class="rv-sec guide"><h4><i class="ti ti-school" aria-hidden="true"></i> Ada</h4><p class="rv-note">${esc(s.guideTask.say)}</p><p class="rv-note on">${esc(s.guideTask.task)}</p></section>`);
+    if (s.guideTask) parts.unshift(`<section class="rv-sec guide"><h4><i class="ti ti-school" aria-hidden="true"></i> Ada<button class="linkbtn" data-act="stop-guide">Stop the guide</button></h4><p class="rv-note">${esc(s.guideTask.say)}</p><p class="rv-note on">${esc(s.guideTask.task)}</p></section>`);
     if (!r.powered) parts.unshift(`<section class="rv-sec warn"><h4><i class="ti ti-bolt-off" aria-hidden="true"></i> No power</h4><p class="rv-note">Nothing in this rack runs until a PDU is mounted. ${s.inventory.some((i) => i.code === 'pdu' && i.quantity > 0) ? 'You have one: mount it from your inventory below.' : 'Buy one under Misc in the shop, then mount it here.'}</p></section>`);
     return parts.join('');
   }
 
   function deviceSec(s, d, r) {
     const used = store.portsInUse(d.id);
+    const b = buildOf(s, d);
     const label = (id) => s.devices.find((x) => x.id === id)?.label || '?';
     const peer = (c) => (c.a_device_id === d.id ? `${label(c.b_device_id)} ${c.b_port}` : `${label(c.a_device_id)} ${c.a_port}`);
     const canUp = d.rackU + d.size <= r.size && store.rackFits(r, d.rackU + 1, d.size, d.id);
     const canDown = d.rackU > 1 && store.rackFits(r, d.rackU - 1, d.size, d.id);
     let what;
     if (!r.powered) what = 'off: the rack has no power';
+    else if (!d.plugged) what = 'off: run a power cable from PWR to the PDU';
+    else if (d.build && !d.rate) what = 'on, but not hosting anything yet';
     else if (d.shield) what = `shield ${d.shield}%`;
     else if (d.rackBoost) what = `lifts this rack +${d.rackBoost}%`;
     else if (d.netBoost > 0) what = `boosts +${d.netBoost}%`;
@@ -362,14 +384,14 @@ export function mountRackView(store) {
       ? `<button class="rv-btn" aria-disabled="true" data-upgrade="${d.id}" data-tip="Reach level ${up.level} to upgrade to tier ${up.tier}.">Lv ${up.level}</button>`
       : `<button class="rv-btn up" data-upgrade="${d.id}" data-tip="Upgrade to tier ${up.tier} for ${fmt(up.cost)} credits.">T${up.tier}, ${fmt(up.cost)}</button>`;
     return `<section class="rv-sec dev"><h4>${esc(d.label)} <span>U${d.rackU}${d.size > 1 ? `–U${d.rackU + d.size - 1}` : ''}</span></h4>
-      <p class="rv-what ${d.earning > 0 ? 'on' : ''}">Tier ${d.tier} of ${d.maxTier} · ${esc(what)}</p>
+      <p class="rv-what ${d.earning > 0 ? 'on' : ''}">${b ? esc([b.stats.cores && `${b.stats.cores} cores`, `${b.stats.gb} GB`, `${b.stats.tb} TB`].filter(Boolean).join(', ')) : `Tier ${d.tier} of ${d.maxTier}`} · ${esc(what)}</p>
       <div class="rv-row">
         <button class="rv-btn" data-act="up" ${canUp ? '' : 'aria-disabled="true"'} data-tip="${canUp ? 'Slide it up one U.' : 'No room above it.'}" aria-label="Slide up"><i class="ti ti-arrow-up"></i></button>
         <button class="rv-btn" data-act="down" ${canDown ? '' : 'aria-disabled="true"'} data-tip="${canDown ? 'Slide it down one U.' : 'No room below it.'}" aria-label="Slide down"><i class="ti ti-arrow-down"></i></button>
-        ${upBtn}
+        ${b ? `<button class="rv-btn up" data-manage="${b.id}" data-tip="Its operating system, what it hosts and what it needs.">Manage</button>` : upBtn}
         ${d.cli ? `<button class="rv-btn${d.configured ? ' up' : ''}" data-term="${d.id}" data-tip="${d.configured ? 'Configured and saved: it boosts 25% more. Open the terminal to change it.' : 'Configure it from a Work Laptop: a console cable from the laptop’s Console port to Con0, then open the terminal. Configured and saved, it boosts 25% more.'}"><i class="ti ti-terminal-2" aria-hidden="true"></i>Terminal</button>` : ''}
         <button class="rv-btn" data-act="move" data-tip="Move it to another rack or spot. Its cables come along.">Move</button>
-        <button class="rv-btn" data-act="takeout" ${used.size ? 'aria-disabled="true" data-tip="Unplug its cables first."' : 'data-tip="Take it out and put it back in your inventory."'}>Take out</button>
+        <button class="rv-btn" data-act="takeout" ${used.size ? 'aria-disabled="true" data-tip="Unplug its cables first."' : `data-tip="${b ? 'Take it out. It stays in one piece, on your parts shelf.' : 'Take it out and put it back in your inventory.'}"`}>Take out</button>
       </div>
       <div class="picker inline">${ports}${moduleSlot(s, d)}</div></section>`;
   }
