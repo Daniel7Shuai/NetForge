@@ -549,12 +549,12 @@ export class MapScene extends Phaser.Scene {
     }
     if (p.rightButtonDown()) return;
     // every place has a workbench (the workshop) and a computer desk (the PC): walk up to it, then it opens
-    const onDesk = this.deviceAt(tile)?.item_code === 'desk_pc' && !this.store.state.cableDraft; // the computer's tower opens the PC too
-    const fixture = this.store.placingItem() || (this.deviceAt(tile) && !onDesk) || this.store.state.tool !== 'select' ? null
+    const device = this.deviceAt(tile);
+    const onDesk = device?.item_code === 'desk_pc' && !this.store.state.cableDraft; // the computer's tower opens the PC too
+    const fixture = this.store.placingItem() || (device && !onDesk) || this.store.state.tool !== 'select' ? null
       : layout.LOC.furniture?.find((f) => (f.type === 'workbench' || f.type === 'pcdesk') && tile.y === f.y && tile.x >= f.x && tile.x < f.x + layout.FOOTPRINTS[f.type][0]);
     if (fixture) { this.useFixture(fixture); return; }
     if (this.npcAt(tile) && !this.store.placingItem()) { this.store.npcClicked?.(); return; }
-    const device = this.deviceAt(tile);
     // point and click: open floor with nothing in hand means "walk there"
     if (!device && !this.store.placingItem() && this.store.state.tool === 'select' && !this.store.state.cableDraft) {
       this.store.set({ picker: null });

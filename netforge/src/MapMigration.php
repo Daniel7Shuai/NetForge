@@ -38,7 +38,7 @@ final class MapMigration
                     [$nx, $ny, $userId, $ox, $oy]);
             }
             $returned = [];
-            foreach ($version < 4 || $version >= 5 ? ['garage', 'office', 'datacentre'] : ['garage'] as $loc) { // v6: a workbench and a computer desk in every place
+            foreach ($version !== 4 ? ['garage', 'office', 'datacentre'] : ['garage'] as $loc) { // v6: a workbench and a computer desk in every place
                 $solid = self::solid($loc);
                 if ($loc === 'garage' && $version === 4) { // small gear stood on this bit of floor before the rack did
                     foreach (Layout::slotsFor($loc, ['rack']) as $s) {
@@ -85,7 +85,12 @@ final class MapMigration
             }
             if ($returned) {
                 Rules::log($userId, 'info', sprintf('%s. %s %s in the way, so %s back in your inventory to place again.',
-                    $version < 4 ? 'The office and datacentre have new rooms' : ($version === 6 ? 'Every place is now a workshop and a server floor' : ($version === 5 ? 'Every place has a workbench and a computer desk now' : 'There’s a server rack in the garage now')), implode(', ', array_unique($returned)), count($returned) === 1 ? 'was' : 'were', count($returned) === 1 ? 'it’s' : 'they’re'));
+                    match (true) {
+                        $version < 4 => 'The office and datacentre have new rooms',
+                        $version === 4 => 'There’s a server rack in the garage now',
+                        $version === 5 => 'Every place has a workbench and a computer desk now',
+                        default => 'Every place is now a workshop and a server floor',
+                    }, implode(', ', array_unique($returned)), count($returned) === 1 ? 'was' : 'were', count($returned) === 1 ? 'it’s' : 'they’re'));
             }
             Db::exec('UPDATE users SET map_version = ? WHERE id = ?', [self::VERSION, $userId]);
         });
@@ -116,35 +121,32 @@ final class MapMigration
     private static function migrate7(int $userId): void
     {
         $refund = 0;
-        $gone = [];
         $codes = array_keys(self::REFUNDS);
         $in = implode(',', array_fill(0, count($codes), '?'));
         foreach (Db::all("SELECT id, item_code FROM devices WHERE user_id = ? AND item_code IN ($in)", [$userId, ...$codes]) as $d) {
             self::evictDevice($userId, (int) $d['id']);
-            $gone[] = $d['item_code'];
         }
-        foreach (Db::all('SELECT f.id, f.item_code, f.location, f.tile_x, f.tile_y FROM user_furniture f WHERE f.user_id = ? AND f.item_code = "desk_kit"', [$userId]) as $f) {
-            Db::exec('DELETE FROM user_furniture WHERE id = ?', [$f['id']]);
-            Rules::giveItem($userId, 'desk_kit');
+        $desks = (int) Db::one('SELECT COUNT(*) n FROM user_furniture WHERE user_id = ? AND item_code = "desk_kit"', [$userId])['n'];
+        if ($desks > 0) {
+            Db::exec('DELETE FROM user_furniture WHERE user_id = ? AND item_code = "desk_kit"', [$userId]);
+            Rules::giveItem($userId, 'desk_kit', $desks);
         }
         foreach (Db::all("SELECT item_code, quantity FROM inventory WHERE user_id = ? AND item_code IN ($in)", [$userId, ...$codes]) as $i) {
             $refund += self::REFUNDS[$i['item_code']] * (int) $i['quantity'];
-            $gone[] = $i['item_code'];
             Db::exec('DELETE FROM inventory WHERE user_id = ? AND item_code = ?', [$userId, $i['item_code']]);
         }
         // the garage's rack moved to the back of the garage, as the player's own: its gear moves with it
         $at = Layout::location('garage')['starterRack'];
-        $clear = !Db::one('SELECT 1 FROM devices WHERE user_id = ? AND location = "garage" AND tile_x = ? AND tile_y BETWEEN ? AND ? AND rack_u IS NULL', [$userId, $at['x'], $at['y'] - 1, $at['y'] + 1])
-            && !Db::one('SELECT 1 FROM user_furniture WHERE user_id = ? AND location = "garage" AND tile_x = ? AND tile_y BETWEEN ? AND ?', [$userId, $at['x'], $at['y'] - 1, $at['y'] + 1]);
-        $has = Db::one('SELECT 1 FROM user_furniture WHERE user_id = ? AND location = "garage" AND tile_x = ? AND tile_y = ?', [$userId, $at['x'], $at['y']]);
-        if ($has) {
-            // already there (a new student, set up on these plans)
-        } elseif ($clear) {
-            Starter::placeRack($userId);
-            Db::exec('UPDATE devices SET tile_x = ?, tile_y = ? WHERE user_id = ? AND location = "garage" AND tile_x = ? AND tile_y = ? AND rack_u IS NOT NULL',
-                [$at['x'], $at['y'], $userId, self::OLD_GARAGE_RACK[0], self::OLD_GARAGE_RACK[1]]);
-        } else {
-            Rules::giveItem($userId, 'server_rack');
+        $near = [$userId, $at['x'], $at['y'] - 1, $at['y'] + 1];
+        if (!Db::one('SELECT 1 FROM user_furniture WHERE user_id = ? AND location = "garage" AND tile_x = ? AND tile_y = ?', [$userId, $at['x'], $at['y']])) {
+            if (!Db::one('SELECT 1 FROM devices WHERE user_id = ? AND location = "garage" AND tile_x = ? AND tile_y BETWEEN ? AND ? AND rack_u IS NULL', $near)
+                && !Db::one('SELECT 1 FROM user_furniture WHERE user_id = ? AND location = "garage" AND tile_x = ? AND tile_y BETWEEN ? AND ?', $near)) {
+                Starter::placeRack($userId);
+                Db::exec('UPDATE devices SET tile_x = ?, tile_y = ? WHERE user_id = ? AND location = "garage" AND tile_x = ? AND tile_y = ? AND rack_u IS NOT NULL',
+                    [$at['x'], $at['y'], $userId, ...self::OLD_GARAGE_RACK]);
+            } else {
+                Rules::giveItem($userId, 'server_rack');
+            }
         }
         // the other built-in racks: gear mounted anywhere but in a rack the player owns goes back to the inventory
         $own = [];
@@ -177,7 +179,7 @@ final class MapMigration
             Db::exec('UPDATE users SET credits = credits + ? WHERE id = ?', [$refund, $userId]);
         }
         $said = [];
-        if ($gone) {
+        if ($refund > 0) {
             $said[] = sprintf('Laptops, desktops, office desks and the gear that earned on the floor (phones, IoT) are gone: you got %s credits back for them', Money::short($refund));
         }
         if ($racked) {

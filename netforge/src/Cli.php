@@ -22,7 +22,7 @@ final class Cli
     /* ---------- which devices, and the console link ---------- */
 
     /** What a console cable runs to, to configure a device: the desk computer in every place. */
-    public const CONSOLES = ['desk_pc'];
+    public const CONSOLE = 'desk_pc';
 
     /** Does this device (a row with sprite and ports) run IOS on its console? Routers and switches. */
     public static function supports(array $d): bool
@@ -60,7 +60,7 @@ final class Cli
                            WHERE c.user_id = ? AND t.cable_kind = "console" AND (c.a_device_id = ? OR c.b_device_id = ?)', [$userId, $deviceId, $deviceId]) as $c) {
             $ends = array_map(fn ($id) => Db::one('SELECT d.id, d.label, d.item_code, d.config, d.modules, t.name, t.sprite, t.ports FROM devices d JOIN item_types t ON t.code = d.item_code WHERE d.id = ?', [(int) $id]), [$c['a'], $c['b']]);
             foreach ([[0, 1], [1, 0]] as [$i, $j]) {
-                if ($ends[$i] && $ends[$j] && in_array($ends[$i]['item_code'], self::CONSOLES, true) && self::supports($ends[$j])) {
+                if ($ends[$i] && $ends[$j] && $ends[$i]['item_code'] === self::CONSOLE && self::supports($ends[$j])) {
                     $ends[$j]['ports'] = Racks::ports((string) $ends[$j]['ports'], $ends[$j]['modules']);
                     return [$ends[$i], $ends[$j]];
                 }

@@ -25,7 +25,7 @@ const at = (name, tx, ty) => {
   const s = art.SPRITES[name];
   return { name, x: tx * TILE + s.off[0], y: ty * TILE + s.off[1], s, img: sprite(name) };
 };
-const rackAt = LOC.starterRack || { x: 9, y: 9 };
+const rackAt = LOC.starterRack;
 const devices = [at('ispbox', 10, 1), at('rack', rackAt.x, rackAt.y), at('homerouter', 10, 2), at('deskpc', 8, 2)];
 const port = (d, dx = 0) => ({ x: d.x + d.s.port[0] + dx, y: d.y + d.s.port[1] });
 const [isp, rack, router] = devices;
