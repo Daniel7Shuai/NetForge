@@ -46,3 +46,14 @@ INSERT INTO objectives (sort_order, title, goal)
   SELECT 22, 'Crossover from a router LAN port to your rack switch, so your server is back online', '{"type":"link","a":"home_router","b":"switch_mini","cable":"crossover"}'
   FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM objectives WHERE goal LIKE '%"a":"home_router","b":"switch_mini"%');
 UPDATE objectives SET sort_order = 30, title = 'Open Learn on your computer and finish your first lesson' WHERE goal LIKE '%"type":"level"%';
+
+/* ---------- the learning streak pays out: a 7-day cycle, once a day (src/Progress/Streak.php) ---------- */
+CREATE TABLE IF NOT EXISTS streak_rewards (
+  user_id    INT UNSIGNED NOT NULL,
+  day        DATE NOT NULL,
+  streak_day TINYINT UNSIGNED NOT NULL,
+  credits    BIGINT UNSIGNED NOT NULL,
+  xp         INT UNSIGNED NOT NULL,
+  PRIMARY KEY (user_id, day),
+  CONSTRAINT fk_streak_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

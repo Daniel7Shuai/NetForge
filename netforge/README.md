@@ -210,6 +210,7 @@ Cyber attack and defence (module 5.0) done:
 ## Badges and streak
 
 - **Daily learning streak** (FR-4.5): days in a row with at least one correct answer; shown in the top bar (lit once you’ve learned today).
+- **Streak rewards** (`src/Progress/Streak.php`, table `streak_rewards`): a 7-day cycle. The first correct answer each day pays that day's prize: 10, 15, 20, 30, 45, 60 and then 180 minutes of your own income (at least 500 to 8,000 credits) and 25 to 250 XP. After day 7 a new week starts. The top bar's flame tooltip and the Badges tab show the week.
 - **15 badges** (FR-4.5), each checked against what the student actually did (`src/Progress/Badges.php`), awarded whenever the game state loads, with a pop-up and a console line. Browse them in Social (**G**) → Badges; share them with the guild (FR-6.4).
 
 

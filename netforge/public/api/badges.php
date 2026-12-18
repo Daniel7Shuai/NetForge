@@ -10,6 +10,6 @@ use NetForge\Progress\Income;
 $uid = Api::begin('GET');
 Api::run(fn () => Api::ok([
     'badges' => Badges::catalog($uid),
-    'streak' => Badges::streak($uid),
+    'streak' => Badges::streak($uid) + ['week' => \NetForge\Progress\Streak::week($uid)],
     'income' => Income::summary($uid),
 ]));

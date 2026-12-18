@@ -194,7 +194,9 @@ export function mountHud(store) {
       const st = s.progress.streak;
       $('streak').querySelector('span').textContent = st.current;
       $('streak').classList.toggle('lit', st.today);
-      $('streak').title = `Learning streak: ${st.current} day${st.current === 1 ? '' : 's'} (best ${st.best}).${st.today ? '' : ' Answer a question today to keep it.'}`;
+      const wk = st.week, prize = wk?.days[wk.today - 1];
+      $('streak').title = `Learning streak: ${st.current} day${st.current === 1 ? '' : 's'} (best ${st.best}).` + (!prize ? (st.today ? '' : ' Answer a question today to keep it.')
+        : wk.claimed ? ` Today’s reward (day ${wk.today} of 7) is collected.` : ` Answer a question correctly today for day ${wk.today} of 7: +${fmt(prize.credits)} credits, +${prize.xp} XP.`);
     }
     for (const learnBtn of document.querySelectorAll('.learn-tool')) { // the Learn app, and the PC button on the rail
       let badge = learnBtn.querySelector('.badge');

@@ -44,10 +44,10 @@ final class Badges
      * The current streak survives until the end of tomorrow, so learning later today still counts.
      * @return array{current:int, best:int, today:bool}
      */
-    public static function streak(int $userId): array
+    public static function streak(int $userId, bool $fresh = false): array
     {
         static $cache = [];
-        if (isset($cache[$userId])) {
+        if (isset($cache[$userId]) && !$fresh) {
             return $cache[$userId];
         }
         $days = array_column(Db::all(

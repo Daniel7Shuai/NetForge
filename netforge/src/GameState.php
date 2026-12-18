@@ -146,7 +146,7 @@ final class GameState
         $progress = [
             'income' => ['perSec' => $income['perSec'], 'gross' => $income['gross'], 'bill' => $income['bill'], 'salaries' => $income['salaries'], 'devices' => $income['devices']],
             'shield' => \NetForge\Progress\Income::shield($userId),
-            'streak' => \NetForge\Progress\Badges::streak($userId),
+            'streak' => \NetForge\Progress\Badges::streak($userId) + ['week' => \NetForge\Progress\Streak::week($userId)],
             'badges' => (int) Db::one('SELECT COUNT(*) n FROM user_badges WHERE user_id = ?', [$userId])['n'],
             'newBadges' => $newBadges,
         ];

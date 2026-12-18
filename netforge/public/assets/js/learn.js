@@ -396,7 +396,8 @@ export function mountLearn(store) {
       <p class="verdict"><i class="ti ${r.correct ? 'ti-circle-check' : 'ti-circle-x'}" aria-hidden="true"></i>${r.correct ? 'Correct' : r.late ? 'Out of time' : 'Not quite'}</p>
       ${r.correct ? '' : `<p class="ans">Answer: <b>${esc(r.answerText)}</b></p>`}
       <p class="why">${rich(r.explanation)}</p>
-      <p class="delta mono">Rating ${r.ratingBefore} → ${r.ratingAfter} (${delta >= 0 ? '+' : ''}${delta})${gains ? ` · <span class="gain">${gains}</span>` : ''}${AUDIT_NOTE(r.audit)}</p>`;
+      <p class="delta mono">Rating ${r.ratingBefore} → ${r.ratingAfter} (${delta >= 0 ? '+' : ''}${delta})${gains ? ` · <span class="gain">${gains}</span>` : ''}${AUDIT_NOTE(r.audit)}</p>
+      ${r.streak ? `<p class="streak-win"><i class="ti ti-flame" aria-hidden="true"></i>Learning streak, day ${r.streak.day} of 7: <b class="mono">+${fmt(r.streak.credits)} credits, +${r.streak.xp} XP</b></p>` : ''}`;
     view.querySelector('.actions').replaceWith(fb);
     const next = document.createElement('div');
     next.className = 'actions';

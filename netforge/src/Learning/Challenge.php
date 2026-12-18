@@ -153,8 +153,10 @@ final class Challenge
             }
             return ['before' => $before, 'after' => $u['student'], 'audit' => $audit] + $reward;
         });
+        $streak = null;
         if ($correct) {
             \NetForge\Social\Social::recordCorrect($userId, $worldId); // guild raid tally (FR-6.2)
+            $streak = \NetForge\Progress\Streak::reward($userId);
         }
         if ($run['mode'] === 'audit') {
             $run['cleared'] += (int) ($outcome['audit'] === 'cleared');
@@ -188,6 +190,7 @@ final class Challenge
             'credits'      => $outcome['credits'],
             'xp'           => $outcome['xp'],
             'audit'        => $outcome['audit'], // queued | reset | next:<days> | cleared | null
+            'streak'       => $streak,
         ];
 
         if ($run['index'] >= $run['total']) {
