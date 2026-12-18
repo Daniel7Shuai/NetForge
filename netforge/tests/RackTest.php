@@ -42,7 +42,10 @@ $uid = (int) Db::pdo()->lastInsertId();
 $give = fn (string $code, int $n = 1) => Db::exec('INSERT INTO inventory (user_id, item_code, quantity) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE quantity = quantity + VALUES(quantity)', [$uid, $code, $n]);
 $id = fn (string $label) => (int) Db::one('SELECT id FROM devices WHERE user_id = ? AND label = ?', [$uid, $label])['id'];
 $rate = fn () => round(Income::summary($uid)['gross'], 2); // before the electricity bill (PowerTest covers that)
-[$rx, $ry] = [19, 3]; // a rack position in the office server room
+[$rx, $ry] = [19, 3]; // a rack the student put on the office server floor
+foreach ([[19, 3], [20, 3], [21, 3]] as [$fx, $fy]) {
+    Db::exec('INSERT INTO user_furniture (user_id, item_code, location, tile_x, tile_y) VALUES (?, "server_rack", "office", ?, ?)', [$uid, $fx, $fy]);
+}
 
 try {
     echo "Mounting\n";
@@ -114,19 +117,6 @@ try {
     check('a cabled module stays in', str_contains(err(fn () => Racks::removeModule($uid, $rid, 0)), 'Unplug'), true);
     Racks::removeModule($uid, $rid, 1);
     check('an unplugged one comes out', (int) Db::one('SELECT quantity FROM inventory WHERE user_id = ? AND item_code = "nm_1fge"', [$uid])['quantity'], 2);
-
-    $give('pc');
-    $give('ap_pt');
-    Db::exec('INSERT INTO devices (user_id, item_code, label, location, tile_x, tile_y) VALUES (?, "pc", "PC-T", "office", 4, 3)', [$uid]);
-    $pc = (int) Db::pdo()->lastInsertId();
-    $ap = Rules::place($uid, 'ap_pt', 11, 7);
-    $link($isp, 'LAN2', $id($ap), 'Port0');
-    $pcRate = (int) Db::one('SELECT income_per_sec r FROM item_types WHERE code = "pc"')['r'];
-    Db::exec('INSERT INTO staff (user_id, name, role, level, salary_pct, location, resume) VALUES (?, "Test Earner", "earner", 1, 50, "office", "{}")', [$uid]); // desktops need someone at them
-    $before = $rate();
-    Racks::installModule($uid, $pc, 'wmp300n');
-    // it earns itself, and lifts the rack servers in the same place by 10%
-    check('a PC with a WMP300N joins the Wi-Fi', round($rate() - $before, 2), round($pcRate * 1.15 + $before * Income::DESK_BOOST / 100, 2));
 
 } finally {
     Db::exec('DELETE FROM users WHERE id = ?', [$uid]);

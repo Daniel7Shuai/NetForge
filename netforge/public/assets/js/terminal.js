@@ -1,4 +1,4 @@
-// The Work Laptop's terminal: a console session on a Cisco router or switch.
+// The desk computer's terminal: a console session on a Cisco router or switch.
 // The server runs every command (src/Cli.php); this file shows the scrollback, keeps the
 // mode the session is in, remembers the commands typed (up and down arrows) and ticks the checklist.
 import { api } from './api.js';
@@ -15,7 +15,7 @@ export function mountTerminal(store) {
   let back = -1;      // how far up the history the arrows are
   let sending = false;
 
-  /** The consoled router or switch at the other end of a Work Laptop's console cable (or the device itself). */
+  /** The consoled router or switch at the other end of one of the desk computer's console cables (or the device itself). */
   function target(dev) {
     if (dev.cli) return dev;
     const c = store.state.cables.find((k) => k.kind === 'console' && (k.a_device_id === dev.id || k.b_device_id === dev.id));
@@ -29,9 +29,9 @@ export function mountTerminal(store) {
     const dev = store.state.devices.find((d) => d.id === deviceId);
     const t = dev && target(dev);
     if (!t) {
-      store.log('warn', dev?.item_code === 'work_laptop'
-        ? 'Plug a console cable from this Work Laptop’s Console port into a Cisco router’s or switch’s Con0 port, then open the terminal.'
-        : 'Only a Work Laptop can open a terminal. Buy one in the shop (B) and run a console cable from it to this device’s Con0 port.');
+      store.log('warn', dev?.item_code === 'desk_pc'
+        ? 'Plug a console cable from one of the computer’s Con ports into a Cisco router’s or switch’s Con0 port, then open the terminal.'
+        : 'Configure it from your computer: run a console cable from the desk computer to this device’s Con0 port, then open the terminal.');
       return;
     }
     try {

@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 // Run: php tests/ServerTest.php   (needs the netforge database with schema_servers.sql)
 // Servers built by hand: parts, what fits, operating systems, hosting, racking, power and data
-// cables, income, and the laptop -> first server start. Makes its own student and removes it after.
+// cables, income, and the start: a rack of your own and enough credits for a first server. Makes its own student and removes it after.
 
 require __DIR__ . '/../src/bootstrap.php';
 
@@ -56,15 +56,14 @@ $offer = fn (int $bid, string $app) => array_column(Servers::offers($build($bid)
 $gross = fn () => round(Income::summary($uid)['gross'], 2);
 
 try {
-    echo "The start: a laptop, then a first server\n";
+    echo "The start: an empty rack, then a first server\n";
     NetForge\Starter::give($uid);
-    $rack = Layout::slotsFor('garage', ['rack']);
-    check('the garage has one rack', count($rack), 1);
+    $rack = Layout::slotsFor('garage', ['rack'], $uid);
+    check('the garage has one rack, the student’s own', count($rack), 1);
     [$rx, $ry] = [$rack[0]['x'], $rack[0]['y']];
-    Rules::place($uid, 'laptop', 2, 2);
     $credits(5000);
     check('the starter bundle costs more than a new student has', str_contains(err(fn () => Rules::buy($uid, $shop('bundle_start'))), 'more credits'), true);
-    check('a desktop is not a level 1 buy', str_contains(err(fn () => Rules::buy($uid, $shop('pc'))), 'Reach level 4'), true);
+    check('desktops and laptops aren’t sold', Db::one('SELECT 1 x FROM shop_items WHERE item_code IN ("pc", "laptop")'), null);
     $credits(9500);
     Rules::buy($uid, $shop('bundle_start'));
     check('the bundle is a full set', [$has('chassis_1u'), $has('board_s2'), $has('cpu_s4'), $has('ram_8'), $has('hdd_1'), $has('pdu'), $has('switch_mini'), $has('copper'), $has('crossover'), $has('power')], array_fill(0, 10, 1));
@@ -164,15 +163,7 @@ try {
     check('a server on the same PDU is not online by that', $gross(), round(88 * 1.1, 2));
     check('two inlets do not power each other', NetForge\Rules::linkProblem('power', ['role' => 'inlet'], ['role' => 'inlet']) !== null, true);
 
-    echo "The desktop, later\n";
     Rules::connect($uid, 'copper', $dev2, 'Eth0', $sw, 'Fa0/2');
-    $without = $gross();
-    $give('pc');
-    $pc = $id(Rules::place($uid, 'pc', 3, 2));
-    check('placed but offline: no change', $gross(), $without);
-    Rules::connect($uid, 'copper', $pc, 'Fa0', $sw, 'Fa0/3');
-    $pcRate = (int) Db::one('SELECT income_per_sec r FROM item_types WHERE code = "pc"')['r'];
-    check('a worked desktop lifts the servers 10%', $gross(), round($without * 1.1 + $pcRate * 1.1, 2));
 
     echo "Taking it back out\n";
     check('unplug it first', str_contains(err(fn () => Rules::pickUp($uid, $dev2)), 'Unplug'), true);
@@ -200,7 +191,7 @@ try {
         check("can’t $what it", err($fn), 'That server isn’t there any more.');
     }
 
-    echo "Bigger builds pay for themselves more slowly, and a server beats a laptop\n";
+    echo "Bigger builds pay for themselves more slowly, and a server pays its way\n";
     $make = function (string $chassis, array $parts): array {
         $b = ['chassis' => $chassis, 'os' => 'anvil', 'boot' => 'drive:0', 'app' => null, 'name' => 'x', 'parts' => ['board' => null, 'cpu' => null, 'ram' => [], 'drive' => [], 'm2' => [], 'gpu' => []]];
         $cost = 0;
@@ -250,11 +241,9 @@ try {
     check('one entry per slot', [count($mine['parts']['ram']), count($mine['parts']['drive']), $mine['power'], $mine['network']], [2, 4, true, true]);
     $d = array_column($st['devices'], null, 'id')[$dev];
     check('the device knows its build', [$d['build'], $d['rate'], $d['plugged']], [$s1, 88, true]);
-    Db::exec('UPDATE users SET map_version = 4 WHERE id = ?', [$uid]);
-    Db::exec('INSERT INTO devices (user_id, item_code, label, location, tile_x, tile_y) VALUES (?, "desk_fan", "FAN-9", "garage", ?, ?)', [$uid, $rx, $ry + 1]);
+    Db::exec('UPDATE users SET map_version = 6 WHERE id = ?', [$uid]);
     MapMigration::run($uid);
-    check('a fan where the rack stands goes to the inventory', [$has('desk_fan'), (bool) Db::one('SELECT 1 FROM devices WHERE user_id = ? AND label = "FAN-9"', [$uid])], [1, false]);
-    check('the rack’s own gear stays', [$id('PDU-1'), $id('SW-1'), $id('Big Bertha')], [$pdu, $sw, $dev]);
+    check('the save update leaves gear in the student’s own rack alone', [$id('PDU-1'), $id('SW-1'), $id('Big Bertha')], [$pdu, $sw, $dev]);
 } finally {
     Db::exec('DELETE FROM users WHERE id = ?', [$uid]);
     if (isset($other)) {

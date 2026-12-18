@@ -5,9 +5,8 @@ import { api } from './api.js';
 import { rate } from './money.js';
 import { $, esc } from './util.js';
 
-const ROLE_ICON = { earner: 'ti-device-desktop', admin: 'ti-router', technician: 'ti-tool', security: 'ti-shield-lock' };
+const ROLE_ICON = { admin: 'ti-router', technician: 'ti-tool', security: 'ti-shield-lock' };
 const ROLE_WHY = {
-  earner: 'Earners work the desktops. A desktop in the office or datacentre earns nothing without one.',
   admin: 'Network admins tune the network, so everything in their place earns more.',
   technician: 'Technicians look after the gear, so it runs cooler and you need less cooling.',
   security: 'Security analysts watch for attackers, so a breach takes less of your credits.',
@@ -86,7 +85,7 @@ export function mountStaff(store) {
       : here >= st.max ? `This place is full: ${st.max} staff at most. Let someone go in Your team first.` : '';
     const head = st.canHire
       ? `<p class="s-lead">Hiring for the <b>${esc(PLACE[s.user.location])}</b>: ${here} of ${st.max} places taken. Read each resume, then hire or reject. A new one arrives either way.</p>`
-      : `<p class="s-lead warn"><i class="ti ti-home" aria-hidden="true"></i>You’re in the garage, where you work the first desktop yourself. Go to the office or the datacentre to hire.</p>`;
+      : `<p class="s-lead warn"><i class="ti ti-home" aria-hidden="true"></i>You’re in the garage, where it’s just you. Go to the office or the datacentre to hire.</p>`;
     return `<h2 class="s-h">Resumes</h2>${head}<div class="cv-list">${st.candidates.map((c) => cv(c, why, s.busy)).join('')}</div>
       <p class="s-foot">Pay comes out of your income every second, so a hire only pays off if they add more than they take.</p>`;
   }
@@ -122,9 +121,9 @@ export function mountStaff(store) {
       return `<h3 class="s-place">${esc(PLACE[p])} <span>${list.length} of ${p === 'office' ? 8 : 16}</span></h3><ul class="team">${list.map((m) => `<li class="role-${esc(m.role)}">
         <i class="ti ${ROLE_ICON[m.role]}" aria-hidden="true"></i>
         <div class="who"><b>${esc(m.name)}</b><span>${esc(m.levelName)} ${esc(m.roleName.toLowerCase())}</span></div>
-        <div class="what"><span>${esc(m.does)}</span><span class="mono">${m.paySec > 0 ? `paid ${rate(m.paySec)}` : m.role === 'earner' ? 'paid only while their desktop earns' : 'paid only while your network earns'}</span></div>
+        <div class="what"><span>${esc(m.does)}</span><span class="mono">${m.paySec > 0 ? `paid ${rate(m.paySec)}` : 'paid only while your network earns'}</span></div>
         <button class="act ${confirmFire === m.id ? 'danger' : ''}" data-fire="${m.id}" ${s.busy ? 'aria-disabled="true"' : ''}>${confirmFire === m.id ? 'Sure? Let go' : 'Let go'}</button>
       </li>`).join('')}</ul>`;
-    }).join('') + '<p class="s-foot">Earners take the desktops in their place, most senior first. One with no desktop costs nothing but does nothing.</p>';
+    }).join('') + '<p class="s-foot">Admins, technicians and security analysts help the place they work in. Their pay comes out of what your servers earn.</p>';
   }
 }

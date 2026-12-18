@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 // Run: php tests/CliTest.php   (needs the netforge database with schema_staff.sql)
-// The Work Laptop's console: a small Cisco IOS command line, and the bonus for a configured device.
+// The desk computer's console: a small Cisco IOS command line, and the bonus for a configured device.
 // Makes its own student and removes it after.
 
 require __DIR__ . '/../src/bootstrap.php';
@@ -38,7 +38,7 @@ $cable = fn (string $code, int $a, string $ap, int $b, string $bp) => Db::exec(
     'INSERT INTO cables (user_id, cable_code, a_device_id, a_port, b_device_id, b_port, status) VALUES (?, ?, ?, ?, ?, ?, "up")', [$uid, $code, $a, $ap, $b, $bp]);
 
 try {
-    $laptop = $dev('work_laptop', 2, 5, 'WL-1');
+    $laptop = $dev('desk_pc', 8, 2, 'Desk-1');
     $router = $dev('r1941', 3, 5, 'R-1');
     $switch = $dev('switch8', 4, 5, 'SW-1');
     $home = $dev('home_router', 5, 5, 'WRT-1');
@@ -49,8 +49,8 @@ try {
     check('a Catalyst switch has a console', Cli::supports($row($switch)), true);
     check('a home router has none', Cli::supports($row($home)), false);
     check('no console cable: no terminal', Cli::link($uid, $router), null);
-    $cable('console', $laptop, 'Console', $router, 'Con0');
-    check('a console cable from a Work Laptop opens one', Cli::link($uid, $router)[1]['label'] ?? null, 'R-1');
+    $cable('console', $laptop, 'Con0', $router, 'Con0');
+    check('a console cable from the desk computer opens one', Cli::link($uid, $router)[1]['label'] ?? null, 'R-1');
 
     echo "A session\n";
     $mode = 'user';
@@ -103,7 +103,7 @@ try {
     check('the right one lets you in', $prompt, 'R1#');
 
     echo "A switch\n";
-    $cable('console', $laptop, 'Eth0', $switch, 'Con0');
+    $cable('console', $laptop, 'Con1', $switch, 'Con0');
     [$mode, $iface] = ['priv', null];
     [, $mode] = Cli::run($uid, $switch, 'conf t', $mode, $iface);
     [, $mode, $iface] = Cli::run($uid, $switch, 'int fa0/1', $mode, $iface);

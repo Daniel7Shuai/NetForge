@@ -82,33 +82,24 @@ try {
 
     echo "Furniture (in the garage)\n";
     Db::exec('UPDATE users SET location = "garage" WHERE id = ?', [$uid]);
-    $give('desk_kit', 2);
-    check('desk on the car refused', str_contains(err(fn () => Gear::placeFurniture($uid, 'desk_kit', 12, 5)), 'open floor'), true);
-    check('desk through the wall refused', str_contains(err(fn () => Gear::placeFurniture($uid, 'desk_kit', 3, 0)), 'open floor'), true);
-    check('desk blocking the workbench spot refused', str_contains(err(fn () => Gear::placeFurniture($uid, 'desk_kit', 1, 2)), 'open floor'), true);
-    Gear::placeFurniture($uid, 'desk_kit', 3, 5);
-    check('desk used from inventory', $qty('desk_kit'), 1);
-    $slots = Layout::slotsFor('garage', ['desk'], $uid);
-    check('desk adds a PC spot', in_array(['kind' => 'desk', 'x' => 6, 'y' => 5, 'h' => 1], $slots, true), true);
-    check('desk spot not shared with others', Layout::slotAnchoredAt('garage', ['desk'], 6, 5), null);
-    check('second desk overlapping refused', str_contains(err(fn () => Gear::placeFurniture($uid, 'desk_kit', 4, 6)), 'open floor'), true);
-    check('desk on another desk’s PC spot refused', str_contains(err(fn () => Gear::placeFurniture($uid, 'desk_kit', 6, 5)), 'open floor'), true);
-    $give('pc');
-    Rules::place($uid, 'pc', 6, 5);
+    $give('server_rack', 2);
+    check('rack through the wall refused', str_contains(err(fn () => Gear::placeFurniture($uid, 'server_rack', 3, 0)), 'open floor'), true);
+    check('rack on the workbench refused', str_contains(err(fn () => Gear::placeFurniture($uid, 'server_rack', 2, 2)), 'open floor'), true);
+    check('rack on the computer desk refused', str_contains(err(fn () => Gear::placeFurniture($uid, 'server_rack', 7, 2)), 'open floor'), true);
+    Gear::placeFurniture($uid, 'server_rack', 14, 6); // anywhere on the open floor
+    check('rack used from inventory', $qty('server_rack'), 1);
+    check('bought rack adds a rack slot', Layout::slotAnchoredAt('garage', ['rack'], 14, 6, $uid) !== null, true);
+    check('second rack on top of it refused', str_contains(err(fn () => Gear::placeFurniture($uid, 'server_rack', 14, 7)), 'open floor'), true);
     $fid = (int) Db::one('SELECT id FROM user_furniture WHERE user_id = ?', [$uid])['id'];
-    check('desk with a PC on it stays', str_contains(err(fn () => Gear::pickUpFurniture($uid, $fid)), 'first'), true);
-    $pc = (int) Db::one('SELECT id FROM devices WHERE user_id = ? AND item_code = "pc"', [$uid])['id'];
-    Rules::pickUp($uid, $pc);
     Gear::pickUpFurniture($uid, $fid);
-    check('desk back in inventory', $qty('desk_kit'), 2);
+    check('rack back in inventory', $qty('server_rack'), 2);
     Db::exec('UPDATE users SET location = "office" WHERE id = ?', [$uid]);
-    $give('server_rack');
-    Gear::placeFurniture($uid, 'server_rack', 15, 13); // open floor in the corridor (13,9 is the NOC's glass wall now)
-    check('bought rack adds a rack slot', Layout::slotAnchoredAt('office', ['rack'], 15, 13, $uid) !== null, true);
+    Gear::placeFurniture($uid, 'server_rack', 15, 13); // open server floor
+    check('a rack goes anywhere on the office floor', Layout::slotAnchoredAt('office', ['rack'], 15, 13, $uid) !== null, true);
 
     echo "GPU cards\n";
     $give('server');
-    Rules::place($uid, 'server', 19, 3);
+    Rules::place($uid, 'server', 15, 13);
     $srv = (int) Db::one('SELECT id FROM devices WHERE user_id = ? AND item_code = "server"', [$uid])['id'];
     $give('gpu_card_budget');
     $give('gpu_card_pro');

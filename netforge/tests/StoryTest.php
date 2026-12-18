@@ -71,7 +71,7 @@ try {
     check('can’t go back twice', str_contains(err(fn () => Ending::rewind($uid)), 'haven’t bought'), true);
 
     echo "Placement hints\n";
-    check('a Catalyst goes on a shelf or in a rack', str_starts_with(Layout::hint(['shelf', 'rack']), 'It goes on a shelf or in a rack slot'), true);
+    check('a Catalyst goes on a shelf or in a rack', str_starts_with(Layout::hint(['shelf', 'rack']), 'It goes on a shelf or in a server rack'), true);
 } finally {
     Db::exec('DELETE FROM users WHERE id = ?', [$uid]);
 }

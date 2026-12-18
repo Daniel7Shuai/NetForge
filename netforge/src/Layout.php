@@ -11,7 +11,7 @@ final class Layout
         'bench' => 'on the workbench',
         'shelf' => 'on a shelf',
         'desk'  => 'on the spot beside a desk',
-        'rack'  => 'in a rack slot (the office server room, the datacentre rows, or a server rack you buy)',
+        'rack'  => 'in a server rack (put racks anywhere on the floor)',
         'floor' => 'on any open bit of floor',
     ];
 

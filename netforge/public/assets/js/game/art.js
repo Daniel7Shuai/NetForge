@@ -158,7 +158,15 @@ export const SPRITES = {
   firewall:   { w: 15, h: 11, off: [1, 4],  box: [14, 9],  port: [7, 8],  draw: (c) => firewall(c, 0, 0), leds: [[3, 4], [6, 4], [9, 4]] },
   fibrepanel: { w: 13, h: 25, off: [2, -8], box: [12, 25], port: [6, 23], draw: (c) => fibrePanel(c, 0, 0), leds: [[3, 13], [9, 13]] },
   gpurig:     { w: 16, h: 33, off: [0, 0],  box: [16, 31], port: [8, 29], draw: (c) => gpuRig(c, 0, 0), leds: [[14, 2], [12, 2]] },
+  // the desk computer's tower, on the right end of the computer desk: console cables plug in here
+  deskpc:     { w: 8,  h: 15, off: [7, -2], box: [8, 15],  port: [4, 13], draw: (c) => deskTower(c, 0, 0), leds: [[2, 3]] },
 };
+
+/** The tower of the desk computer (8x15). */
+function deskTower(c, x, y) {
+  R(c, x, y, 8, 15, C.k); R(c, x + 1, y + 1, 6, 13, '#1b2436'); R(c, x + 2, y + 3, 4, 1, C.cyan); R(c, x + 2, y + 5, 4, 1, '#0a4b5a');
+  for (let i = 0; i < 4; i++) R(c, x + 2 + i, y + 11, 1, 2, i % 2 ? '#3a6fd8' : '#2a4f9e'); // console ports
+}
 
 export function coil(c, col) {
   c.strokeStyle = C.k; c.lineWidth = 3; c.beginPath(); c.arc(8, 8, 5, 0, 7); c.stroke();
@@ -330,6 +338,16 @@ function garage(c, loc) {
   R(c, 20, 50, 56, 12, '#0d1118');
   for (let x = 22; x < 74; x += 4) R(c, x, 52, 2, 8, '#111720');
 
+  // the workshop corner, marked out in yellow floor paint: the rest of the garage is for racks
+  const wa = loc.workArea;
+  if (wa) {
+    const bx = (wa.x + wa.w) * TILE, by = (wa.y + wa.h) * TILE;
+    for (let x = wa.x * TILE + 4; x < bx; x += 8) R(c, x, by - 1, 4, 2, '#6b5418');
+    for (let y = wa.y * TILE; y < by; y += 8) R(c, bx - 1, y, 2, 4, '#6b5418');
+    roomLabels(c, { rooms: [{ name: 'Workshop', label: [wa.x, wa.y + wa.h - 1] }] });
+    roomLabels(c, { rooms: [{ name: 'Server floor', label: [wa.x + wa.w + 1, ROWS - 3] }] });
+  }
+
   if (withFurniture) for (const f of loc.furniture) FURNITURE[f.type]?.(c, f.x * TILE, f.y * TILE);
 }
 
@@ -408,7 +426,7 @@ const FURNITURE = {
     R(c, x + 21, y + 8, 4, 2, C.k); R(c, x + 18, y + 9, 10, 1, C.metal2);                 // stand
     R(c, x + 14, y + 10, 18, 3, C.k); for (let i = 0; i < 8; i++) R(c, x + 15 + i * 2, y + 11, 1, 1, C.metal3); // keyboard
     R(c, x + 35, y + 10, 3, 3, C.k); R(c, x + 36, y + 11, 1, 1, C.metal3);               // mouse
-    R(c, x + 39, y - 2, 8, 15, C.k); R(c, x + 40, y - 1, 6, 13, '#1b2436'); R(c, x + 41, y + 1, 4, 1, C.cyan); R(c, x + 41, y + 3, 4, 1, '#0a4b5a'); // tower
+    // the tower is the desk computer device (SPRITES.deskpc), where console cables plug in
     R(c, x + 3, y + 1, 1, 8, C.metal2); R(c, x + 2, y, 6, 2, C.cyan); R(c, x + 2, y + 9, 4, 2, C.metal2); // lamp
     R(c, x + 6, y + 10, 5, 3, '#e6ecf2');                                                  // notes
     R(c, x + 16, y + 18, 14, 4, C.k); R(c, x + 17, y + 18, 12, 3, '#3a4d6e');              // chair back
@@ -501,12 +519,14 @@ function cooling(c, x, y) {
 }
 
 function office(c, loc) {
-  const W = COLS * TILE, H = ROWS * TILE, wallH = loc.wallRows * TILE, px = loc.partition.col * TILE;
-  R(c, 0, 0, W, wallH, '#0c1320'); R(c, px + 16, 0, W - px - 16, wallH, '#090e18');
+  const W = COLS * TILE, wallH = loc.wallRows * TILE;
+  R(c, 0, 0, W, wallH, '#0c1320');
   for (let x = 0; x < W; x += 32) R(c, x, 2, 1, wallH - 4, '#0a101b');
   R(c, 0, 0, W, 2, '#1a2436'); R(c, 0, wallH - 2, W, 2, '#05080e');
-  R(c, px + 20, 7, W - px - 24, 1, C.cyan); R(c, px + 20, 6, W - px - 24, 1, 'rgba(43,227,255,.25)');
-  R(c, px + 20, 8, W - px - 24, 1, 'rgba(43,227,255,.25)'); R(c, px + 20, 9, W - px - 24, 4, 'rgba(43,227,255,.05)');
+  // a cyan light strip along the server floor's wall
+  const ws = (loc.rooms || []).find((r) => r.name === 'Workshop'), x0 = ws ? (ws.x + ws.w) * TILE + 20 : 20;
+  R(c, x0, 7, W - x0 - 8, 1, C.cyan); R(c, x0, 6, W - x0 - 8, 1, 'rgba(43,227,255,.25)'); R(c, x0, 8, W - x0 - 8, 1, 'rgba(43,227,255,.25)');
+  // a city window in the workshop
   R(c, 16, 5, 72, 22, '#1a2436'); R(c, 18, 7, 68, 18, '#081026');
   for (let i = 0; i < 9; i++) {
     const h = 6 + Math.floor(hash(i, 3) * 11), w = 6 + Math.floor(hash(i, 9) * 4), bx = (18 + i * 7.5) | 0;
@@ -514,28 +534,7 @@ function office(c, loc) {
     for (let k = 0; k < 5; k++) if (hash(i, k + 20) > 0.55) R(c, bx + 1 + Math.floor(hash(i, k) * (w - 2)), 25 - h + 2 + Math.floor(hash(k, i) * (h - 3)), 1, 1, hash(k, i + 5) > 0.7 ? C.cyan : C.amber);
   }
   R(c, 51, 7, 2, 18, '#1a2436');
-  R(c, 104, 8, 52, 18, '#2a3850'); R(c, 105, 9, 50, 16, '#152033');
-  R(c, 110, 12, 5, 4, C.cyan); R(c, 128, 12, 5, 4, C.cyan); R(c, 145, 18, 5, 4, C.amber); R(c, 115, 14, 13, 1, C.cyan);
-  R(c, 133, 14, 6, 1, '#1590a6'); R(c, 139, 14, 1, 5, '#1590a6'); R(c, 139, 19, 6, 1, '#1590a6');
-  R(c, 112, 21, 22, 1, C.magenta); R(c, 130, 20, 1, 3, C.magenta);
-  if (!roomFloors(c, loc)) for (let ty = loc.wallRows; ty < ROWS; ty++) for (let tx = 0; tx < COLS; tx++) {
-    const x = tx * TILE, y = ty * TILE;
-    if (tx < loc.partition.col) {
-      R(c, x, y, 16, 16, (tx + ty) % 2 ? '#0d1421' : '#0f1726');
-      for (let k = 0; k < 3; k++) R(c, x + Math.floor(hash(tx * 3 + k, ty) * 15), y + Math.floor(hash(ty, tx + k) * 15), 1, 1, '#15203a');
-    } else if (tx > loc.partition.col) {
-      R(c, x, y, 16, 16, '#121b29'); R(c, x, y, 16, 1, '#1a2638'); R(c, x, y, 1, 16, '#1a2638');
-      R(c, x + 15, y, 1, 16, '#080c14'); R(c, x, y + 15, 16, 1, '#080c14');
-      if ((loc.aisles || [5, 10]).includes(ty)) for (let py = 3; py < 14; py += 3) for (let pxx = 3; pxx < 14; pxx += 3) R(c, x + pxx, y + py, 1, 1, '#1c3d4f');
-    } else R(c, x, y, 16, 16, '#0f1726');
-  }
-  const doors = loc.partition.doorRows, doorTop = doors[0] * TILE, doorBottom = (doors[doors.length - 1] + 1) * TILE;
-  for (let y = wallH; y < H; y++) {
-    if (y >= doorTop && y < doorBottom) continue;
-    R(c, px + 3, y, 3, 1, 'rgba(160,220,255,.16)'); R(c, px + 3, y, 1, 1, 'rgba(160,220,255,.35)');
-  }
-  for (const y of [wallH, doorTop - 2, doorBottom, H - 2]) R(c, px + 1, y, 6, 2, '#2a3850');
-  R(c, px + 2, doorTop, 4, doorBottom - doorTop, '#151e2e');
+  if (!roomFloors(c, loc)) for (let ty = loc.wallRows; ty < ROWS; ty++) for (let tx = 0; tx < COLS; tx++) floorTile(c, 'raised', tx, ty, loc);
   interiorWalls(c, loc);
   videoWalls(c, loc);
   if (withFurniture) for (const f of loc.furniture) FURNITURE[f.type]?.(c, f.x * TILE, f.y * TILE);
@@ -669,7 +668,7 @@ function datacentre(c, loc) {
   // raised floor, with perforated tiles on the cold aisles (or each room's own floor)
   if (!roomFloors(c, loc)) for (let ty = loc.wallRows; ty < ROWS; ty++) for (let tx = 0; tx < COLS; tx++) floorTile(c, 'raised', tx, ty, loc);
   // yellow safety line along the walkway, in the data hall
-  for (let x = 0; x < hall; x += 6) R(c, x, (loc.safetyRow ?? 9) * TILE + 1, 3, 1, '#6b5418');
+  if (loc.safetyRow != null) for (let x = 0; x < hall; x += 6) R(c, x, loc.safetyRow * TILE + 1, 3, 1, '#6b5418');
   // the power room: a hazard stripe along the floor in front of the switchgear
   const power = (loc.rooms || []).find((r) => r.floor === 'concrete');
   if (power) for (let x = power.x * TILE; x < (power.x + power.w) * TILE; x += 8) { R(c, x, (power.y + 2) * TILE + 2, 4, 2, '#c9a02a'); R(c, x + 4, (power.y + 2) * TILE + 2, 4, 2, '#1a1a1a'); }

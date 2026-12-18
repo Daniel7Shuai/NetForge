@@ -112,10 +112,9 @@ export async function mountMoments(store) {
     if (open('gpu') && !seen.has('gpu')) return tip('gpu', 'gpu', {}, () => showShop('gpu'));
     if (open('furniture') && !seen.has('furniture')) return tip('furniture');
 
-    // desktops that need staff, and the Work Laptop's terminal, explained the first time
-    if (s.staff?.canHire && s.devices.some((d) => d.item_code === 'pc' && !d.worker) && !seen.has('staff')) return tip('staff');
-    const ownLaptop = s.inventory.some((i) => i.code === 'work_laptop' && i.quantity > 0) || s.devices.some((d) => d.item_code === 'work_laptop');
-    if (ownLaptop && !seen.has('worklaptop')) return tip('worklaptop');
+    // the desk computer's terminal, explained the first time they own a router or switch with a console
+    const consoled = s.devices.some((d) => d.cli);
+    if (consoled && !seen.has('worklaptop')) return tip('worklaptop');
 
     // Wi-Fi devices and lightweight APs, explained the first time one is bought
     const radioOf = (code) => s.shop.find((r) => r.code === code)?.radio;

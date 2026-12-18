@@ -7,8 +7,8 @@ use NetForge\Db;
 use NetForge\Rules;
 
 /**
- * Passive income (FR-4.4). End devices (laptops, PCs, servers, GPU rigs) earn their item type's
- * income_per_sec, but only while online: joined to the ISP box by a chain of working (up) links.
+ * Passive income (FR-4.4). Only gear mounted in a rack earns (servers, GPU rigs, storage): its item
+ * type's income_per_sec, but only while online: joined to the ISP box by a chain of working (up) links.
  * Network devices (home routers, switches, routers) earn nothing themselves. Instead each one on
  * the path between an end device and the ISP boosts what that device earns by its boost_pct
  * (more at higher tiers), so a well-built network pays and a cable straight to the ISP box doesn't.
@@ -141,32 +141,34 @@ final class Income
             return 0.0; // routers, switches, hubs, access points and modems boost; end devices and GPUs don't
         }
         $boost = (int) $d['boost_pct'] * Rules::tierIncome((int) $d['tier']);
-        // a router or switch given the CCNA basic setup from a Work Laptop boosts 25% more
+        // a router or switch given the CCNA basic setup from the desk computer boosts 25% more
         if (isset($d['config'], $d['sprite']) && \NetForge\Cli::supports($d) && \NetForge\Cli::configured($d['config'], $d)) {
             $boost *= 1 + \NetForge\Cli::BONUS / 100;
         }
         return $boost;
     }
 
-    /** Enough credits for a pack of copper, so the laptop can be linked straight to the ISP box. */
-    public const RESCUE_CREDITS = 300;
+    /** Enough credits for the Starter server bundle. */
+    public const RESCUE_CREDITS = 9500;
 
     /**
-     * Safety net: money only comes from devices online, so a player with nothing online,
-     * no cable to fix that and too few credits to buy one would be stuck for good.
-     * Once a day they get just enough for a pack of copper cable. Runs inside accrue()'s transaction.
+     * Safety net: money only comes from servers in racks, so a player with no server at all (built,
+     * in parts or bought) and too few credits to buy one would be stuck for good.
+     * Once a day they get enough for the Starter server bundle. Runs inside accrue()'s transaction.
      */
     private static function rescue(int $userId): int
     {
         $credits = (int) Db::one('SELECT credits FROM users WHERE id = ?', [$userId])['credits'];
-        $cables = (int) Db::one('SELECT COALESCE(SUM(quantity), 0) n FROM inventory WHERE user_id = ? AND item_code IN ("copper","crossover")', [$userId])['n'];
-        $recent = Db::one('SELECT 1 FROM event_log WHERE user_id = ? AND message LIKE "Your ISP sent%" AND created_at > NOW() - INTERVAL 1 DAY', [$userId]);
-        if ($credits >= self::RESCUE_CREDITS || $cables > 0 || $recent) {
+        $hasServer = Db::one('SELECT 1 FROM server_builds WHERE user_id = ? LIMIT 1', [$userId])
+            || Db::one('SELECT 1 FROM inventory i JOIN item_types t ON t.code = i.item_code WHERE i.user_id = ? AND i.quantity > 0 AND (t.part_kind = "chassis" OR t.category = "bundle") LIMIT 1', [$userId])
+            || Db::one('SELECT 1 FROM devices d JOIN item_types t ON t.code = d.item_code WHERE d.user_id = ? AND t.income_per_sec > 0 LIMIT 1', [$userId]);
+        $recent = Db::one('SELECT 1 FROM event_log WHERE user_id = ? AND message LIKE "Your ISP sent%Starter server bundle%" AND created_at > NOW() - INTERVAL 1 DAY', [$userId]);
+        if ($credits >= self::RESCUE_CREDITS || $hasServer || $recent) {
             return 0;
         }
         $grant = self::RESCUE_CREDITS - $credits;
         Db::exec('UPDATE users SET credits = credits + ? WHERE id = ?', [$grant, $userId]);
-        Rules::log($userId, 'info', "Your ISP sent $grant credits to get you started. Buy copper cable and link your laptop to the ISP box to start earning.");
+        Rules::log($userId, 'info', "Your ISP sent $grant credits to get you started: enough for the Starter server bundle, in the shop on your computer.");
         return $grant;
     }
 
@@ -188,22 +190,6 @@ final class Income
         return min(75, $pct + \NetForge\Staff::shieldPct($userId)); // firewalls plus security analysts
     }
 
-    public const DESK_BOOST = 10; // percent more from every rack server in a place, per desktop worked there
-    public const DESK_MAX = 50;
-
-    /** How much the worked, online desktops in each place lift its rack servers, in percent. */
-    public static function deskBoost(int $userId): array
-    {
-        $desks = \NetForge\Staff::desks($userId);
-        $out = [];
-        foreach (self::online($userId) as $d) {
-            if ($d['item_code'] === 'pc' && isset($desks[(int) $d['id']])) {
-                $out[$d['location']] = min(self::DESK_MAX, ($out[$d['location']] ?? 0) + self::DESK_BOOST);
-            }
-        }
-        return $out;
-    }
-
     /** What one device earns per second on its own: its rate, its tier bonus and any GPU card (before network boosts). */
     public static function deviceRate(array $d): float
     {
@@ -220,9 +206,7 @@ final class Income
     {
         $online = self::online($userId);
         $facility = \NetForge\Facility::all($userId);
-        $desks = \NetForge\Staff::desks($userId);
         $admins = \NetForge\Staff::admins($userId);
-        $control = self::deskBoost($userId);
         $by = [];
         $byPlace = [];
         $bill = 0.0;
@@ -230,19 +214,12 @@ final class Income
         foreach ($online as $d) {
             $id = (int) $d['id'];
             $place = $facility[$d['location']] ?? null;
-            $r = self::deviceRate($d) * $d['path_boost'] * ($place['factor'] ?? 1);
-            if ($d['item_code'] === 'pc') { // a desktop earns only with someone at it
-                $desk = $desks[$id] ?? null;
-                $r = $desk === null ? 0.0 : $r * $desk['mult'];
-                if ($desk !== null && $desk['staff'] !== null) {
-                    $pay[$desk['staff']] = ($pay[$desk['staff']] ?? 0) + $r * $desk['pct'] / 100;
-                }
+            if ($d['rack_u'] === null) {
+                continue; // money comes from what's mounted in a rack
             }
+            $r = self::deviceRate($d) * $d['path_boost'] * ($place['factor'] ?? 1);
             if ($r <= 0) {
                 continue;
-            }
-            if ($d['rack_u'] !== null) { // someone at a desktop looks after the servers
-                $r *= 1 + ($control[$d['location']] ?? 0) / 100;
             }
             // network admins lift everything in their place; each takes a share of what they add
             $boost = 0;

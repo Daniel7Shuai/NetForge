@@ -8,10 +8,8 @@ final class Starter
 {
     public const LOCATION = 'garage';
 
-    /** Just the busted laptop: everything else is earned by learning. */
-    public const INVENTORY = [
-        'laptop' => 1,
-    ];
+    /** Nothing but credits (game_config start_credits): enough for the Starter server bundle. */
+    public const INVENTORY = [];
 
     public static function give(int $userId): void
     {
@@ -26,7 +24,18 @@ final class Starter
             );
         }
         self::placeFixtures($userId, self::LOCATION);
-        Rules::log($userId, 'info', 'You moved into the garage with a busted laptop. Check your objective.');
+        self::placeRack($userId);
+        Db::exec('UPDATE users SET map_version = ? WHERE id = ?', [MapMigration::VERSION, $userId]); // already on the current plans
+        Rules::log($userId, 'info', 'You moved into the garage: a workbench, your computer and an empty rack. Check your objective.');
+    }
+
+    /** The garage's first rack: the player's own, at the back of the garage, so they can move it anywhere. */
+    public static function placeRack(int $userId): void
+    {
+        $at = Layout::location(self::LOCATION)['starterRack'];
+        if (!Db::one('SELECT 1 FROM user_furniture WHERE user_id = ? AND location = ? AND tile_x = ? AND tile_y = ?', [$userId, self::LOCATION, $at['x'], $at['y']])) {
+            Db::exec('INSERT INTO user_furniture (user_id, item_code, location, tile_x, tile_y) VALUES (?, "server_rack", ?, ?, ?)', [$userId, self::LOCATION, $at['x'], $at['y']]);
+        }
     }
 
     /** Puts a location's built-in devices (like the ISP box) on the map. */

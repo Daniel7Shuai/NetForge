@@ -73,51 +73,61 @@ foreach (['garage', 'office', 'datacentre'] as $code) {
     $onWalls = array_values(array_filter($loc['slots'], fn ($s) => isset(Layout::wallTiles($code)[$s['x'] . ',' . $s['y']])));
     check("$code: no spot is inside a wall", count($onWalls), 0);
 }
-check('the datacentre has its four rooms', array_column(Layout::location('datacentre')['rooms'], 'name'), ['Data hall', 'Power room', 'Operations centre', 'Meeting room']);
-check('the datacentre still has 48 rack spots', count(array_filter(Layout::location('datacentre')['slots'], fn ($s) => $s['kind'] === 'rack')), 48);
-check('the office still has 12 rack spots', count(array_filter(Layout::location('office')['slots'], fn ($s) => $s['kind'] === 'rack')), 12);
+foreach (['garage', 'office', 'datacentre'] as $code) { // a small workshop, and the rest is floor for racks
+    check("the $code has no built-in rack spots: racks go anywhere", count(array_filter(Layout::location($code)['slots'], fn ($s) => $s['kind'] === 'rack')), 0);
+    check("the $code has a desk computer for console cables", in_array('desk_pc', array_column(Layout::location($code)['fixtures'], 'item'), true), true);
+}
+check('the office and datacentre each have a workshop', [in_array('Workshop', array_column(Layout::location('office')['rooms'], 'name'), true), in_array('Workshop', array_column(Layout::location('datacentre')['rooms'], 'name'), true)], [true, true]);
 foreach (['garage', 'office', 'datacentre'] as $code) { // the two areas every place has: build at the bench, everything else at the PC
     $types = array_column(Layout::location($code)['furniture'], 'type');
     check("the $code has a workbench and a computer desk", [in_array('workbench', $types, true), in_array('pcdesk', $types, true)], [true, true]);
 }
 
-echo "Moving old gear\n";
+echo "Moving old gear (version 7: a workshop and a server floor, money from racks)\n";
 $tag = 'zt' . random_int(1000, 9999);
-Db::exec('INSERT INTO users (username, email, password_hash, role, credits, level, location, pos_x, pos_y) VALUES (?, ?, ?, "student", 1000, 9, "datacentre", 20, 3)',
+Db::exec('INSERT INTO users (username, email, password_hash, role, credits, level, location, pos_x, pos_y, map_version) VALUES (?, ?, ?, "student", 1000, 9, "datacentre", 8, 3, 6)',
     ["{$tag}_map", "{$tag}_map@netforge.test", password_hash('x-password-1', PASSWORD_DEFAULT)]);
 $uid = (int) Db::pdo()->lastInsertId();
-$dev = function (string $code, int $x, int $y, ?int $u = null) use ($uid): int {
-    Db::exec('INSERT INTO devices (user_id, item_code, label, location, tile_x, tile_y, rack_u) VALUES (?, ?, ?, "datacentre", ?, ?, ?)', [$uid, $code, strtoupper($code) . '-T', $x, $y, $u]);
+$dev = function (string $code, string $loc, int $x, int $y, ?int $u = null) use ($uid): int {
+    Db::exec('INSERT INTO devices (user_id, item_code, label, location, tile_x, tile_y, rack_u) VALUES (?, ?, ?, ?, ?, ?, ?)', [$uid, $code, strtoupper($code) . "-T$x-$y", $loc, $x, $y, $u]);
     return (int) Db::pdo()->lastInsertId();
 };
 $qty = fn (string $code) => (int) (Db::one('SELECT quantity FROM inventory WHERE user_id = ? AND item_code = ?', [$uid, $code])['quantity'] ?? 0);
+$there = fn (int $id) => Db::one('SELECT 1 x FROM devices WHERE id = ?', [$id]) !== null;
 try {
-    $pc = $dev('pc', 4, 16);                 // on the old desk spot
-    $ap = $dev('ap_pt', 23, 3);              // where the switchgear now stands
-    $phone = $dev('smartphone', 27, 6);      // open floor in the power room: stays
-    Db::exec('INSERT INTO cables (user_id, cable_code, a_device_id, a_port, b_device_id, b_port, status) VALUES (?, "copper", ?, "Fa0", ?, "Port0", "up")', [$uid, $pc, $ap]);
-    Db::exec('INSERT INTO user_furniture (user_id, item_code, location, tile_x, tile_y) VALUES (?, "server_rack", "datacentre", 20, 9)', [$uid]); // on the new wall
-    $srv = $dev('server', 20, 9, 1);
+    Db::exec('INSERT INTO user_locations (user_id, location) VALUES (?, "datacentre")', [$uid]);
+    $isp = $dev('isp_box', 'garage', 10, 1);
+    Db::exec('UPDATE devices SET fixed = 1 WHERE id = ?', [$isp]);
+    $laptop = $dev('laptop', 'garage', 14, 8);
+    Db::exec('INSERT INTO cables (user_id, cable_code, a_device_id, a_port, b_device_id, b_port, status) VALUES (?, "copper", ?, "LAN", ?, "Eth0", "up")', [$uid, $isp, $laptop]);
+    Db::exec('INSERT INTO inventory (user_id, item_code, quantity) VALUES (?, "pc", 1)', [$uid]);
+    $router = $dev('home_router', 'garage', 6, 2);          // on the old garage shelf
+    $old = $dev('server', 'datacentre', 3, 3, 1);            // in an old built-in rack
+    $garageSw = $dev('switch8', 'garage', 9, 2, 5);          // in the garage's old rack, which moves to the back
+    Db::exec('INSERT INTO user_furniture (user_id, item_code, location, tile_x, tile_y) VALUES (?, "server_rack", "datacentre", 20, 12)', [$uid]);
+    $mine = $dev('server', 'datacentre', 20, 12, 1);         // in a rack the student bought: stays
+    $bench = $dev('ap_pt', 'datacentre', 2, 2);              // where the datacentre's workbench is now
+    Db::exec('INSERT INTO staff (user_id, name, role, level, salary_pct, location, resume) VALUES (?, "T earner", "earner", 1, 50, "datacentre", "{}"), (?, "T admin", "admin", 1, 50, "datacentre", "{}")', [$uid, $uid]);
     MapMigration::run($uid);
-    $pcAt = Db::one('SELECT tile_x, tile_y FROM devices WHERE id = ?', [$pc]);
-    check('the PC moved to the desk in the operations centre', [(int) $pcAt['tile_x'], (int) $pcAt['tile_y']], [25, 10]);
-    check('the access point under the switchgear went back', [Db::one('SELECT 1 x FROM devices WHERE id = ?', [$ap]), $qty('ap_pt')], [null, 1]);
-    check('its cable came back too', $qty('copper'), 1);
-    check('the phone on open floor stayed', Db::one('SELECT 1 x FROM devices WHERE id = ?', [$phone]) !== null, true);
-    check('the bought rack on the new wall went back, server and all', [$qty('server_rack'), $qty('server'), Db::one('SELECT 1 x FROM devices WHERE id = ?', [$srv])], [1, 1, null]);
+    check('the laptop is gone', $there($laptop), false);
+    check('its cable came back', $qty('copper'), 1);
+    check('laptop and PC refunded', [$qty('laptop'), $qty('pc'), (int) Db::one('SELECT credits FROM users WHERE id = ?', [$uid])['credits']], [0, 0, 1000 + 3000 + 250000]);
+    $r = Db::one('SELECT tile_x, tile_y FROM devices WHERE id = ?', [$router]);
+    check('the router moved along with the garage shelf', [(int) $r['tile_x'], (int) $r['tile_y']], [10, 2]);
+    check('the server in the old built-in rack went back', [$there($old), $qty('server')], [false, 1]);
+    $g = Db::one('SELECT tile_x, tile_y, rack_u FROM devices WHERE id = ?', [$garageSw]);
+    check('the garage rack’s switch moved with the rack', [(int) $g['tile_x'], (int) $g['tile_y'], (int) $g['rack_u']], [9, 9, 5]);
+    check('the server in the student’s own rack stayed', $there($mine), true);
+    check('gear on the new workbench went back', [$there($bench), $qty('ap_pt')], [false, 1]);
+    check('the desk worker left, the admin stayed', array_column(Db::all('SELECT role FROM staff WHERE user_id = ?', [$uid]), 'role'), ['admin']);
+    check('a desk computer in the garage and the datacentre', array_column(Db::all('SELECT location FROM devices WHERE user_id = ? AND item_code = "desk_pc" ORDER BY location', [$uid]), 'location'), ['datacentre', 'garage']);
+    check('the garage has its own rack', Db::one('SELECT tile_x, tile_y FROM user_furniture WHERE user_id = ? AND location = "garage"', [$uid]), ['tile_x' => 9, 'tile_y' => 9]);
     $u = Db::one('SELECT pos_x, pos_y FROM users WHERE id = ?', [$uid]);
     check('a student inside a new wall moved to the entrance', [(int) $u['pos_x'], (int) $u['pos_y']], [10, 17]);
-    check('the student is told', str_contains((string) Db::one('SELECT message FROM event_log WHERE user_id = ? ORDER BY id DESC LIMIT 1', [$uid])['message'], 'new rooms'), true);
-    Db::exec('UPDATE devices SET tile_x = 23, tile_y = 3 WHERE id = ?', [$phone]);
+    check('the student is told', str_contains(implode(' ', array_column(Db::all('SELECT message FROM event_log WHERE user_id = ?', [$uid]), 'message')), 'only from servers in racks'), true);
+    $credits = (int) Db::one('SELECT credits FROM users WHERE id = ?', [$uid])['credits'];
     MapMigration::run($uid);
-    check('it only runs once', Db::one('SELECT 1 x FROM devices WHERE id = ?', [$phone]) !== null, true);
-    // version 6: the new workbenches and computer desks push gear off their tiles
-    Db::exec('UPDATE users SET map_version = 5 WHERE id = ?', [$uid]);
-    $onDesk = $dev('dsl_modem', 28, 13);    // where the operations centre's computer desk is now
-    $beside = $dev('cable_modem', 26, 13);  // next to it: stays
-    MapMigration::run($uid);
-    check('gear on the new computer desk went back', [Db::one('SELECT 1 x FROM devices WHERE id = ?', [$onDesk]), Db::one('SELECT 1 x FROM devices WHERE id = ?', [$beside]) !== null], [null, true]);
-    check('the student is told why', str_contains((string) Db::one('SELECT message FROM event_log WHERE user_id = ? ORDER BY id DESC LIMIT 1', [$uid])['message'], 'workbench and a computer desk'), true);
+    check('it only runs once', [(int) Db::one('SELECT credits FROM users WHERE id = ?', [$uid])['credits'], (int) Db::one('SELECT COUNT(*) n FROM devices WHERE user_id = ? AND item_code = "desk_pc"', [$uid])['n']], [$credits, 2]);
 } finally {
     Db::exec('DELETE FROM users WHERE id = ?', [$uid]);
 }

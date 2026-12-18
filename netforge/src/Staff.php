@@ -7,9 +7,6 @@ namespace NetForge;
  * Staff you hire in the office or datacentre. Resumes arrive three at a time; hire or reject each.
  *
  * Roles, by level 1 (junior) to 5 (principal):
- *  - earner: works a desktop in their place. Desktops earn only when someone works them (in the garage
- *    you work the first one yourself). Their desktop earns x1, x1.25 ... x2. Salary: salary_pct of
- *    what that desktop earns (about half).
  *  - admin: everything in their place earns 3% more per level. Salary: salary_pct of what they add.
  *  - technician: the gear in their place runs 6% cooler per level. Salary: salary_pct of the place's income.
  *  - security: blocks 5% per level of what an attack takes. Salary: salary_pct of all your income.
@@ -19,7 +16,6 @@ final class Staff
     public const PLACES = ['office' => 8, 'datacentre' => 16]; // where you can hire, and how many fit
     public const POOL = 3;
     public const ROLES = [
-        'earner' => 'Desk worker',
         'admin' => 'Network admin',
         'technician' => 'Datacentre technician',
         'security' => 'Security analyst',
@@ -28,7 +24,6 @@ final class Staff
 
     /* ---------- what each one does ---------- */
 
-    public static function earnerMult(int $level): float { return 1 + 0.25 * ($level - 1); }
     public static function adminBoost(int $level): int { return 3 * $level; }
     public static function techCut(int $level): int { return 6 * $level; }
     public static function shield(int $level): int { return 5 * $level; }
@@ -37,7 +32,6 @@ final class Staff
     public static function effect(string $role, int $level, int $pct): array
     {
         return match ($role) {
-            'earner' => ['Works one desktop: it earns x' . rtrim(rtrim(number_format(self::earnerMult($level), 2), '0'), '.'), "Takes $pct% of what their desktop earns"],
             'admin' => ['Everything in their place earns ' . self::adminBoost($level) . '% more', "Takes $pct% of what they add"],
             'technician' => ['The gear in their place runs ' . self::techCut($level) . '% cooler', "Takes $pct% of their place’s income"],
             'security' => ['Blocks ' . self::shield($level) . '% of what an attack takes', "Takes $pct% of all your income"],
@@ -50,13 +44,11 @@ final class Staff
     private const LAST = ['Abdullah', 'Brooks', 'Chua', 'Davies', 'Eng', 'Fernandes', 'Goh', 'Hassan', 'Ito', 'Jansen', 'Kaur', 'Lim', 'Morales', 'Nair', 'Okafor', 'Petrov', 'Rahman', 'Silva', 'Tan', 'Wong'];
     private const FIRMS = ['Telstar Networks', 'Bluewave ISP', 'Cobalt Hosting', 'Meridian Bank', 'Northgate University', 'Pixel Forge Studios', 'Harbour Health', 'Skyline Retail', 'the city council', 'a startup that ran out of money'];
     private const CERTS = [
-        'earner' => ['CompTIA A+', 'Google IT Support', 'ITIL Foundation'],
         'admin' => ['CCNA', 'CCNP Enterprise', 'CompTIA Network+'],
         'technician' => ['CompTIA Server+', 'CDCP (Data Centre Professional)', 'BICSI Installer'],
         'security' => ['CompTIA Security+', 'CCNA CyberOps', 'CEH'],
     ];
     private const SKILLS = [
-        'earner' => ['Handles support tickets fast', 'Keeps clients happy', 'Spreadsheets and reports', 'Never misses a deadline'],
         'admin' => ['Routing and switching', 'VLANs and subnetting', 'Cisco IOS', 'Network monitoring'],
         'technician' => ['Rack and stack', 'Cable management', 'Cooling and airflow', 'Power and UPS maintenance'],
         'security' => ['Firewall rules', 'Phishing awareness training', 'Log analysis', 'Incident response'],
@@ -68,7 +60,7 @@ final class Staff
         $role ??= array_rand(self::ROLES);
         $roll = random_int(1, 100);
         $level = $roll <= 35 ? 1 : ($roll <= 65 ? 2 : ($roll <= 85 ? 3 : ($roll <= 95 ? 4 : 5)));
-        $pct = in_array($role, ['earner', 'admin'], true)
+        $pct = $role === 'admin'
             ? max(40, min(62, 50 + ($level - 3) * 3 + random_int(-6, 6)))   // about half of what they bring in
             : max(1, min(6, $level + random_int(0, 1)));                    // a share of income
         $pick = fn (array $a, int $n) => array_slice((function () use ($a) { shuffle($a); return $a; })(), 0, $n);
@@ -82,13 +74,12 @@ final class Staff
             'role' => $role, 'level' => $level, 'salary_pct' => $pct, 'resume' => $resume];
     }
 
-    /** The resumes waiting, topped up to three. There's always at least one earner: desktops need them most. */
+    /** The resumes waiting, topped up to three. */
     public static function candidates(int $userId): array
     {
         $roles = array_column(Db::all('SELECT role FROM staff_candidates WHERE user_id = ?', [$userId]), 'role');
         for ($i = count($roles); $i < self::POOL; $i++) {
-            $role = !in_array('earner', $roles, true) && $i === self::POOL - 1 ? 'earner' : null;
-            $roles[] = self::add($userId, $role);
+            $roles[] = self::add($userId);
         }
         return array_map([self::class, 'row'], Db::all('SELECT * FROM staff_candidates WHERE user_id = ? ORDER BY id', [$userId]));
     }
@@ -162,42 +153,6 @@ final class Staff
     public static function team(int $userId): array
     {
         return Db::gearMemo("team:$userId", fn () => Db::all('SELECT * FROM staff WHERE user_id = ? ORDER BY location, role, level DESC, id', [$userId]));
-    }
-
-    /**
-     * Who works each desktop: desktop id => [staff id or null for you, multiplier, salary %, name].
-     * In each place, earners take the desktops in order, most senior first. In the garage you work the
-     * first desktop yourself. A desktop missing from the map earns nothing.
-     */
-    public static function desks(int $userId): array
-    {
-        return Db::gearMemo("desks:$userId", function () use ($userId): array {
-            $earners = [];
-            foreach (self::team($userId) as $s) {
-                if ($s['role'] === 'earner') {
-                    $earners[$s['location']][] = $s;
-                }
-            }
-            foreach ($earners as &$list) {
-                usort($list, fn ($a, $b) => (int) $b['level'] <=> (int) $a['level'] ?: (int) $a['id'] <=> (int) $b['id']);
-            }
-            unset($list);
-            $out = [];
-            foreach (Db::all('SELECT id, location FROM devices WHERE user_id = ? AND item_code = "pc" ORDER BY id', [$userId]) as $pc) {
-                $loc = $pc['location'];
-                if ($loc === 'garage' && !isset($out['garage-self'])) {
-                    $out['garage-self'] = true;
-                    $out[(int) $pc['id']] = ['staff' => null, 'mult' => 1.0, 'pct' => 0, 'name' => 'you'];
-                    continue;
-                }
-                $e = isset($earners[$loc]) ? array_shift($earners[$loc]) : null;
-                if ($e !== null) {
-                    $out[(int) $pc['id']] = ['staff' => (int) $e['id'], 'mult' => self::earnerMult((int) $e['level']), 'pct' => (int) $e['salary_pct'], 'name' => $e['name']];
-                }
-            }
-            unset($out['garage-self']);
-            return $out;
-        });
     }
 
     /** Admin boosts per place: place => list of [boost %, salary %]. */

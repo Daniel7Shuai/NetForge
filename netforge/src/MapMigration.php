@@ -6,7 +6,8 @@ namespace NetForge;
 /**
  * Moves a student's gear onto the redesigned office and datacentre (phase 4: rooms and interior walls),
  * off the tiles where the garage's server rack stands now (version 5),
- * and off the new workbenches and computer desks (version 6).
+ * off the new workbenches and computer desks (version 6),
+ * and onto the stripped-back maps where only servers in racks earn (version 7): see migrate7().
  * Runs once per student, the first time their game loads after the change:
  *  - the datacentre's two desk spots moved from the bottom of the data hall into the operations centre,
  *    and whatever stood on them moves with them;
@@ -16,7 +17,7 @@ namespace NetForge;
  */
 final class MapMigration
 {
-    public const VERSION = 6; // users.map_version once this student's gear is on the current plans
+    public const VERSION = 7; // users.map_version once this student's gear is on the current plans
     /** Old desk spot => new desk spot, in the datacentre. */
     public const DESK_MOVES = [[4, 16, 25, 10], [11, 16, 31, 10]];
 
@@ -28,15 +29,18 @@ final class MapMigration
             return;
         }
         Racks::adopt($userId); // rack gear from before racks had U-slots: mount it, with a PDU
+        if ($version < 7) {
+            Db::transaction(fn () => self::migrate7($userId));
+        }
         Db::transaction(function () use ($userId, $version): void {
             foreach ($version < 4 ? self::DESK_MOVES : [] as [$ox, $oy, $nx, $ny]) {
                 Db::exec('UPDATE devices SET tile_x = ?, tile_y = ? WHERE user_id = ? AND location = "datacentre" AND tile_x = ? AND tile_y = ? AND rack_u IS NULL',
                     [$nx, $ny, $userId, $ox, $oy]);
             }
             $returned = [];
-            foreach ($version < 4 || $version === 5 ? ['garage', 'office', 'datacentre'] : ['garage'] as $loc) { // v6: a workbench and a computer desk in every place
+            foreach ($version < 4 || $version >= 5 ? ['garage', 'office', 'datacentre'] : ['garage'] as $loc) { // v6: a workbench and a computer desk in every place
                 $solid = self::solid($loc);
-                if ($loc === 'garage') { // small gear stood on this bit of floor before the rack did
+                if ($loc === 'garage' && $version === 4) { // small gear stood on this bit of floor before the rack did
                     foreach (Layout::slotsFor($loc, ['rack']) as $s) {
                         $solid["{$s['x']},{$s['y']}"] = $solid["{$s['x']}," . ($s['y'] + 1)] = true;
                     }
@@ -81,10 +85,108 @@ final class MapMigration
             }
             if ($returned) {
                 Rules::log($userId, 'info', sprintf('%s. %s %s in the way, so %s back in your inventory to place again.',
-                    $version < 4 ? 'The office and datacentre have new rooms' : ($version === 5 ? 'Every place has a workbench and a computer desk now' : 'There’s a server rack in the garage now'), implode(', ', array_unique($returned)), count($returned) === 1 ? 'was' : 'were', count($returned) === 1 ? 'it’s' : 'they’re'));
+                    $version < 4 ? 'The office and datacentre have new rooms' : ($version === 6 ? 'Every place is now a workshop and a server floor' : ($version === 5 ? 'Every place has a workbench and a computer desk now' : 'There’s a server rack in the garage now')), implode(', ', array_unique($returned)), count($returned) === 1 ? 'was' : 'were', count($returned) === 1 ? 'it’s' : 'they’re'));
             }
             Db::exec('UPDATE users SET map_version = ? WHERE id = ?', [self::VERSION, $userId]);
         });
+    }
+
+    /** What laptops, desktops and office desks cost: what a player gets back for each (they aren't sold any more). */
+    public const REFUNDS = ['laptop' => 3000, 'pc' => 250000, 'work_laptop' => 15000, 'desk_kit' => 80000, 'wmp300n' => 2000,
+        // the gear that earned standing on the floor: only rack gear earns now
+        'smartphone' => 2500, 'printer' => 5000, 'tablet' => 9000, 'smart_tv' => 25000, 'ip_phone' => 90000,
+        'iot_light' => 1500, 'iot_plug' => 4000, 'iot_thermo' => 20000, 'iot_waste' => 250000, 'iot_env' => 300000,
+        'iot_parking' => 350000, 'iot_street' => 3000000, 'iot_traffic' => 5000000, 'iot_plc' => 60000000];
+    /** The garage's old shelf spots => its new ones (the computer desk stands where the shelf was). */
+    public const SHELF_MOVES = [[6, 2, 10, 2], [7, 2, 11, 2]];
+    /** Where the garage's built-in rack stood, before it moved to the back as the player's own. */
+    public const OLD_GARAGE_RACK = [9, 2];
+
+    /**
+     * Version 7: every place is a small workshop (workbench and computer) and a big server floor,
+     * and money only comes from gear mounted in racks.
+     *  - laptops, desktops, office desks and the phones and IoT gear that earned on the floor (placed or in
+     *    the inventory) are refunded;
+     *  - the garage's rack moves to the back of the garage as the player's own, gear and all;
+     *  - the office and datacentre racks are gone: what was mounted in them goes back to the inventory
+     *    (a hand-built server stays whole, on the parts shelf); the player's own racks stay;
+     *  - desk workers leave (the role is gone), and their resumes go;
+     *  - each place gets its desk computer, where console cables plug in, and the garage its own rack.
+     */
+    private static function migrate7(int $userId): void
+    {
+        $refund = 0;
+        $gone = [];
+        $codes = array_keys(self::REFUNDS);
+        $in = implode(',', array_fill(0, count($codes), '?'));
+        foreach (Db::all("SELECT id, item_code FROM devices WHERE user_id = ? AND item_code IN ($in)", [$userId, ...$codes]) as $d) {
+            self::evictDevice($userId, (int) $d['id']);
+            $gone[] = $d['item_code'];
+        }
+        foreach (Db::all('SELECT f.id, f.item_code, f.location, f.tile_x, f.tile_y FROM user_furniture f WHERE f.user_id = ? AND f.item_code = "desk_kit"', [$userId]) as $f) {
+            Db::exec('DELETE FROM user_furniture WHERE id = ?', [$f['id']]);
+            Rules::giveItem($userId, 'desk_kit');
+        }
+        foreach (Db::all("SELECT item_code, quantity FROM inventory WHERE user_id = ? AND item_code IN ($in)", [$userId, ...$codes]) as $i) {
+            $refund += self::REFUNDS[$i['item_code']] * (int) $i['quantity'];
+            $gone[] = $i['item_code'];
+            Db::exec('DELETE FROM inventory WHERE user_id = ? AND item_code = ?', [$userId, $i['item_code']]);
+        }
+        // the garage's rack moved to the back of the garage, as the player's own: its gear moves with it
+        $at = Layout::location('garage')['starterRack'];
+        $clear = !Db::one('SELECT 1 FROM devices WHERE user_id = ? AND location = "garage" AND tile_x = ? AND tile_y BETWEEN ? AND ? AND rack_u IS NULL', [$userId, $at['x'], $at['y'] - 1, $at['y'] + 1])
+            && !Db::one('SELECT 1 FROM user_furniture WHERE user_id = ? AND location = "garage" AND tile_x = ? AND tile_y BETWEEN ? AND ?', [$userId, $at['x'], $at['y'] - 1, $at['y'] + 1]);
+        $has = Db::one('SELECT 1 FROM user_furniture WHERE user_id = ? AND location = "garage" AND tile_x = ? AND tile_y = ?', [$userId, $at['x'], $at['y']]);
+        if ($has) {
+            // already there (a new student, set up on these plans)
+        } elseif ($clear) {
+            Starter::placeRack($userId);
+            Db::exec('UPDATE devices SET tile_x = ?, tile_y = ? WHERE user_id = ? AND location = "garage" AND tile_x = ? AND tile_y = ? AND rack_u IS NOT NULL',
+                [$at['x'], $at['y'], $userId, self::OLD_GARAGE_RACK[0], self::OLD_GARAGE_RACK[1]]);
+        } else {
+            Rules::giveItem($userId, 'server_rack');
+        }
+        // the other built-in racks: gear mounted anywhere but in a rack the player owns goes back to the inventory
+        $own = [];
+        foreach (Db::all('SELECT location, tile_x, tile_y FROM user_furniture WHERE user_id = ? AND item_code = "server_rack"', [$userId]) as $r) {
+            $own["{$r['location']},{$r['tile_x']},{$r['tile_y']}"] = true;
+        }
+        $racked = 0;
+        foreach (Db::all('SELECT id, location, tile_x, tile_y FROM devices WHERE user_id = ? AND rack_u IS NOT NULL', [$userId]) as $d) {
+            if (!isset($own["{$d['location']},{$d['tile_x']},{$d['tile_y']}"])) {
+                self::evictDevice($userId, (int) $d['id']);
+                $racked++;
+            }
+        }
+        // the garage shelf moved along: what stood on it moves too, if there's room
+        foreach (self::SHELF_MOVES as [$ox, $oy, $nx, $ny]) {
+            if (!Db::one('SELECT 1 FROM devices WHERE user_id = ? AND location = "garage" AND tile_x = ? AND tile_y = ? AND rack_u IS NULL', [$userId, $nx, $ny])) {
+                Db::exec('UPDATE devices SET tile_x = ?, tile_y = ? WHERE user_id = ? AND location = "garage" AND tile_x = ? AND tile_y = ? AND rack_u IS NULL AND fixed = 0',
+                    [$nx, $ny, $userId, $ox, $oy]);
+            }
+        }
+        $earners = (int) Db::one('SELECT COUNT(*) n FROM staff WHERE user_id = ? AND role = "earner"', [$userId])['n'];
+        Db::exec('DELETE FROM staff WHERE user_id = ? AND role = "earner"', [$userId]);
+        Db::exec('DELETE FROM staff_candidates WHERE user_id = ? AND role = "earner"', [$userId]);
+        // the desk computer in every place the player has
+        Starter::placeFixtures($userId, 'garage');
+        foreach (Db::all('SELECT location FROM user_locations WHERE user_id = ?', [$userId]) as $l) {
+            Starter::placeFixtures($userId, $l['location']);
+        }
+        if ($refund > 0) {
+            Db::exec('UPDATE users SET credits = credits + ? WHERE id = ?', [$refund, $userId]);
+        }
+        $said = [];
+        if ($gone) {
+            $said[] = sprintf('Laptops, desktops, office desks and the gear that earned on the floor (phones, IoT) are gone: you got %s credits back for them', Money::short($refund));
+        }
+        if ($racked) {
+            $said[] = sprintf('the office and datacentre’s built-in racks were taken out, so the %d %s mounted in them %s in your inventory (put racks anywhere on the floor now)', $racked, $racked === 1 ? 'device' : 'devices', $racked === 1 ? 'is' : 'are');
+        }
+        if ($earners) {
+            $said[] = sprintf('your %d desk %s moved on, so their salaries stop', $earners, $earners === 1 ? 'worker' : 'workers');
+        }
+        Rules::log($userId, 'info', 'Money now comes only from servers in racks. ' . ($said ? ucfirst(implode('; ', $said)) . '.' : 'Each place is a workshop and a server floor, with your computer on the desk.'));
     }
 
     /** Walls and built-in furniture in a place: where nothing can stand. */

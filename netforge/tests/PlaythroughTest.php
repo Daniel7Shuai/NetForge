@@ -37,12 +37,14 @@ try {
     Starter::give($uid);
     $isp = (int) Db::one('SELECT id FROM devices WHERE user_id = ? AND item_code = "isp_box"', [$uid])['id'];
     check('the garage has its ISP box', $isp > 0, true);
-    check('and the student has a laptop', (int) Db::one('SELECT quantity FROM inventory WHERE user_id = ? AND item_code = "laptop"', [$uid])['quantity'], 1);
+    check('no laptop any more', Db::one('SELECT 1 x FROM inventory WHERE user_id = ? AND item_code = "laptop"', [$uid]), null);
+    check('a desk computer for console cables', Db::one('SELECT tile_x, tile_y FROM devices WHERE user_id = ? AND item_code = "desk_pc"', [$uid]), ['tile_x' => 8, 'tile_y' => 2]);
+    check('and a rack of their own at the back of the garage', Db::one('SELECT item_code, tile_x, tile_y FROM user_furniture WHERE user_id = ?', [$uid]), ['item_code' => 'server_rack', 'tile_x' => 9, 'tile_y' => 9]);
 
     echo "A wrong first cable\n";
     $give('home_router');
     $give('copper', 3);
-    $router = $id(Rules::place($uid, 'home_router', 6, 2));
+    $router = $id(Rules::place($uid, 'home_router', 10, 2));
     [$status, $message] = Rules::connect($uid, 'copper', $isp, 'LAN', $router, 'LAN1');
     check('ISP box into a router LAN port: the link stays down', $status, 'down');
     check('and the message points at the WAN port, not a crossover', str_contains($message, 'WAN port') && !str_contains($message, 'crossover'), true);
@@ -52,11 +54,14 @@ try {
     check('into the WAN port it comes up', $status, 'up');
     check('a crossover between switch-style ports still says so', str_contains((string) Rules::linkProblem('copper', ['kind' => 'copper', 'role' => 'mdix'], ['kind' => 'copper', 'role' => 'mdix']), 'crossover'), true);
 
-    echo "A first desktop PC\n";
-    $give('pc');
-    $laptop = Rules::place($uid, 'laptop', 2, 2);
-    check('the laptop takes one workbench spot', $id($laptop) > 0, true);
-    check('a desktop PC fits the other one, no desk needed', $id(Rules::place($uid, 'pc', 3, 2)) > 0, true);
+    echo "The console cable goes into the desk computer\n";
+    $give('console');
+    $pc = (int) Db::one('SELECT id FROM devices WHERE user_id = ? AND item_code = "desk_pc"', [$uid])['id'];
+    $give('router');
+    $cisco = $id(Rules::place($uid, 'router', 11, 2));
+    Rules::connect($uid, 'console', $pc, 'Con0', $cisco, 'Con0');
+    check('the router is reached from the desk computer', \NetForge\Cli::link($uid, $cisco)[0]['item_code'] ?? null, 'desk_pc');
+    check('desktops and laptops aren’t sold', Db::one('SELECT 1 x FROM shop_items WHERE item_code IN ("laptop", "pc", "work_laptop", "desk_kit")'), null);
 } finally {
     Db::exec('DELETE FROM users WHERE id = ?', [$uid]);
 }

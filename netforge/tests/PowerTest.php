@@ -67,14 +67,17 @@ try {
     echo "The bill\n";
     $isp = (int) (Db::one('SELECT id FROM devices WHERE user_id = ? AND item_code = "isp_box" AND location = "office"', [$uid])['id'] ?? 0)
         ?: $dev('isp_box', 14, 1, 'ISP-T');
-    $lap = $dev('laptop', 4, 3, 'LAP-T');
+    $lap = $dev('server', 20, 9, 'SRV-BILL');
+    Db::exec('UPDATE devices SET rack_u = 1 WHERE id = ?', [$lap]);
+    Db::exec('UPDATE devices SET rack_u = 12 WHERE id = ?', [$dev('pdu', 20, 9, 'PDU-BILL')]);
     Db::exec('INSERT INTO cables (user_id, cable_code, a_device_id, a_port, b_device_id, b_port, status) VALUES (?, "copper", ?, "LAN", ?, "Eth0", "up")', [$uid, $isp, $lap]);
-    check('a laptop online earns 20/s before the bill', round($sum()['gross'], 2), 20.0);
-    check('the office bill takes 12%', round($sum()['perSec'], 2), 17.6);
+    $srvRate = (float) Db::one('SELECT income_per_sec r FROM item_types WHERE code = "server"')['r'];
+    check('a racked server online earns its rate before the bill', round($sum()['gross'], 2), $srvRate);
+    check('the office bill takes 12%', round($sum()['perSec'], 2), round($srvRate * 0.88, 2));
 
     echo "Upgrades\n";
     Rules::buy($uid, $shopId('led_lighting'));
-    check('LED lighting: the bill drops to 10%', round($sum()['perSec'], 2), 18.0);
+    check('LED lighting: the bill drops to 10%', round($sum()['perSec'], 2), round($srvRate * 0.9, 2));
     check('it goes in the place, not the inventory', Db::one('SELECT 1 x FROM inventory WHERE user_id = ? AND item_code = "led_lighting"', [$uid]), null);
     check('only once per place', str_contains(err(fn () => Rules::buy($uid, $shopId('led_lighting'))), 'already has'), true);
     check('datacentre-only upgrades stay there', str_contains(err(fn () => Rules::buy($uid, $shopId('aisle_contain'))), 'for the datacentre'), true);
@@ -82,10 +85,10 @@ try {
 
     echo "Heat\n";
     for ($i = 0; $i < 30; $i++) {
-        $dev('pc', 1 + $i % 20, 10 + intdiv($i, 20), "PC-$i"); // 30 PCs, 7.5 kW, none online
+        $dev('pc', 1 + $i % 20, 10 + intdiv($i, 20), "PC-$i"); // 30 old desktops on the floor, 7.5 kW, none online
     }
-    check('30 PCs and the laptop (7.56 kW) heat the office to 37.1°C', $here()['temp'], 37.1);
-    check('so the laptop earns less', round($sum()['gross'], 2), round(20 * $here()['factor'], 2));
+    check('30 desktops and the server (7.95 kW) heat the office past 35°C', $here()['temp'] > 35, true);
+    check('so the server earns less', round($sum()['gross'], 2), round($srvRate * $here()['factor'], 2));
     $dev('crac', 25, 12, 'CRAC-T');
     check('a CRAC unit cools it below 30°C', $here()['temp'] < 30, true);
     check('back to full speed', $here()['heatFactor'], 1.0);

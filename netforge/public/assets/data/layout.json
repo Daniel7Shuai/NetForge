@@ -28,23 +28,25 @@
       "unlockLevel": 1,
       "leaseCost": 0,
       "power": {"grid": 2500, "cool": 1200, "ambient": 24, "bill": 10},
-      "pitch": "Where it all starts: a workbench, a shelf, one server rack and a fibre box on the wall.",
+      "pitch": "Where it all starts: a workbench and your computer in one corner, a rack for your first server, and a fibre box on the wall.",
       "spawn": {"x": 6, "y": 6},
       "wallRows": 2,
       "bottomWall": true,
       "furniture": [
-        {"type": "workbench", "x": 1, "y": 2}, {"type": "shelf", "x": 6, "y": 2},
-        {"type": "toolchest", "x": 18, "y": 2}, {"type": "pcdesk", "x": 12, "y": 2}, {"type": "boxes", "x": 0, "y": 6}, {"type": "bike", "x": 0, "y": 9},
-        {"type": "car", "x": 13, "y": 4}
+        {"type": "workbench", "x": 1, "y": 2},
+        {"type": "pcdesk", "x": 6, "y": 2},
+        {"type": "shelf", "x": 10, "y": 2}
       ],
       "slots": [
-        {"kind": "bench", "x": 2, "y": 2, "h": 1}, {"kind": "bench", "x": 3, "y": 2, "h": 1},
-        {"kind": "shelf", "x": 6, "y": 2, "h": 1}, {"kind": "shelf", "x": 7, "y": 2, "h": 1},
-        {"kind": "rack", "x": 9, "y": 2, "h": 2}
+        {"kind": "shelf", "x": 10, "y": 2, "h": 1},
+        {"kind": "shelf", "x": 11, "y": 2, "h": 1}
       ],
       "fixtures": [
-        {"item": "isp_box", "x": 10, "y": 1}
-      ]
+        {"item": "isp_box", "x": 10, "y": 1},
+        {"item": "desk_pc", "x": 8, "y": 2}
+      ],
+      "starterRack": {"x": 9, "y": 9},
+      "workArea": {"x": 0, "y": 2, "w": 9, "h": 3}
     },
     "office": {
       "name": "Office",
@@ -52,42 +54,26 @@
       "unlockLevel": 4,
       "leaseCost": 5000000,
       "power": {"grid": 15000, "cool": 6000, "ambient": 22, "bill": 12},
-      "pitch": "Open-plan desks, a network operations centre, a meeting room, and a server room behind glass with twelve rack slots.",
+      "pitch": "A walled-off workshop with a workbench and your computer, and a big open server floor: put racks wherever you like.",
       "spawn": {"x": 14, "y": 12},
       "wallRows": 2,
-      "partition": {"col": 17, "doorRows": [11, 12]},
       "aisles": [5, 6, 11, 12],
       "walls": [
-        {"x": 12, "y": 2, "w": 1, "h": 8, "doors": [[12, 6], [12, 7]], "style": "glass"},
-        {"x": 13, "y": 9, "w": 4, "h": 1, "style": "glass"},
-        {"x": 0, "y": 12, "w": 12, "h": 1, "doors": [[5, 12], [6, 12]], "style": "solid"}
+        {"x": 8, "y": 2, "w": 1, "h": 6, "doors": [[8, 4], [8, 5]], "style": "glass"},
+        {"x": 0, "y": 7, "w": 8, "h": 1, "style": "glass"}
       ],
       "rooms": [
-        {"name": "Open office", "x": 0, "y": 2, "w": 12, "h": 10, "floor": "carpet", "label": [4, 7]},
-        {"name": "NOC", "x": 13, "y": 2, "w": 4, "h": 7, "floor": "noc", "screens": true},
-        {"name": "Meeting room", "x": 0, "y": 13, "w": 12, "h": 3, "floor": "wood"},
-        {"name": "", "x": 12, "y": 10, "w": 5, "h": 6, "floor": "carpet"},
-        {"name": "Server room", "x": 18, "y": 2, "w": 10, "h": 14, "floor": "raised"}
+        {"name": "Server floor", "x": 0, "y": 2, "w": 28, "h": 14, "floor": "raised", "label": [12, 15]},
+        {"name": "Workshop", "x": 0, "y": 2, "w": 8, "h": 5, "floor": "wood"}
       ],
       "furniture": [
-        {"type": "desk", "x": 1, "y": 3}, {"type": "desk", "x": 7, "y": 3}, {"type": "desk", "x": 1, "y": 9},
-        {"type": "desk", "x": 7, "y": 9}, {"type": "cooling", "x": 26, "y": 3}, {"type": "cooling", "x": 26, "y": 10},
-        {"type": "noc", "x": 13, "y": 3}, {"type": "meeting", "x": 3, "y": 14},
-        {"type": "plant", "x": 0, "y": 13}, {"type": "plant", "x": 11, "y": 13}, {"type": "plant", "x": 16, "y": 15},
-        {"type": "pcdesk", "x": 14, "y": 7}, {"type": "workbench", "x": 12, "y": 15}
+        {"type": "workbench", "x": 1, "y": 2},
+        {"type": "pcdesk", "x": 5, "y": 2}
       ],
-      "slots": [
-        {"kind": "desk", "x": 4, "y": 3, "h": 1}, {"kind": "desk", "x": 10, "y": 3, "h": 1},
-        {"kind": "desk", "x": 4, "y": 9, "h": 1}, {"kind": "desk", "x": 10, "y": 9, "h": 1},
-        {"kind": "rack", "x": 19, "y": 3, "h": 2}, {"kind": "rack", "x": 20, "y": 3, "h": 2},
-        {"kind": "rack", "x": 21, "y": 3, "h": 2}, {"kind": "rack", "x": 22, "y": 3, "h": 2},
-        {"kind": "rack", "x": 23, "y": 3, "h": 2}, {"kind": "rack", "x": 24, "y": 3, "h": 2},
-        {"kind": "rack", "x": 19, "y": 9, "h": 2}, {"kind": "rack", "x": 20, "y": 9, "h": 2},
-        {"kind": "rack", "x": 21, "y": 9, "h": 2}, {"kind": "rack", "x": 22, "y": 9, "h": 2},
-        {"kind": "rack", "x": 23, "y": 9, "h": 2}, {"kind": "rack", "x": 24, "y": 9, "h": 2}
-      ],
+      "slots": [],
       "fixtures": [
-        {"item": "isp_box", "x": 14, "y": 1}
+        {"item": "isp_box", "x": 14, "y": 1},
+        {"item": "desk_pc", "x": 7, "y": 2}
       ],
       "cols": 28,
       "rows": 16
@@ -98,63 +84,29 @@
       "unlockLevel": 7,
       "leaseCost": 500000000,
       "power": {"grid": 80000, "cool": 30000, "ambient": 18, "bill": 15},
-      "pitch": "A data hall with three long rack rows (48 slots), a power room, an operations centre and a meeting room, with fibre straight from the provider.",
+      "pitch": "A workshop with a workbench and your computer, and a huge raised-floor data hall for as many racks as you can fill, with fibre straight from the provider.",
       "spawn": {"x": 10, "y": 17},
       "wallRows": 2,
-      "baseFloor": "concrete",
       "walls": [
-        {"x": 20, "y": 2, "w": 1, "h": 18, "doors": [[20, 5], [20, 11], [20, 17]], "style": "solid"},
-        {"x": 21, "y": 8, "w": 15, "h": 1, "style": "solid"},
-        {"x": 21, "y": 14, "w": 15, "h": 1, "style": "glass"}
+        {"x": 8, "y": 2, "w": 1, "h": 6, "doors": [[8, 4], [8, 5]], "style": "glass"},
+        {"x": 0, "y": 7, "w": 8, "h": 1, "style": "glass"}
       ],
       "rooms": [
-        {"name": "Data hall", "x": 0, "y": 2, "w": 20, "h": 18, "floor": "raised"},
-        {"name": "Power room", "x": 21, "y": 2, "w": 15, "h": 6, "floor": "concrete"},
-        {"name": "Operations centre", "x": 21, "y": 9, "w": 15, "h": 5, "floor": "noc", "screens": true},
-        {"name": "Meeting room", "x": 21, "y": 15, "w": 15, "h": 5, "floor": "wood"}
+        {"name": "Data hall", "x": 0, "y": 2, "w": 36, "h": 18, "floor": "raised", "label": [16, 19]},
+        {"name": "Workshop", "x": 0, "y": 2, "w": 8, "h": 5, "floor": "wood"}
       ],
       "furniture": [
-        {"type": "cooling", "x": 0, "y": 3}, {"type": "cooling", "x": 0, "y": 8}, {"type": "cooling", "x": 0, "y": 13},
-        {"type": "switchgear", "x": 22, "y": 2}, {"type": "batteries", "x": 26, "y": 2}, {"type": "batteries", "x": 28, "y": 2},
-        {"type": "genset", "x": 31, "y": 2},
-        {"type": "desk", "x": 22, "y": 10}, {"type": "desk", "x": 28, "y": 10}, {"type": "noc", "x": 32, "y": 11},
-        {"type": "meeting", "x": 25, "y": 16}, {"type": "plant", "x": 35, "y": 15}, {"type": "plant", "x": 35, "y": 19},
-        {"type": "pcdesk", "x": 27, "y": 13}, {"type": "workbench", "x": 22, "y": 6}
+        {"type": "workbench", "x": 1, "y": 2},
+        {"type": "pcdesk", "x": 5, "y": 2}
       ],
-      "slots": [
-        {"kind": "desk", "x": 25, "y": 10, "h": 1}, {"kind": "desk", "x": 31, "y": 10, "h": 1},
-        {"kind": "rack", "x": 3, "y": 3, "h": 2}, {"kind": "rack", "x": 4, "y": 3, "h": 2},
-        {"kind": "rack", "x": 5, "y": 3, "h": 2}, {"kind": "rack", "x": 6, "y": 3, "h": 2},
-        {"kind": "rack", "x": 7, "y": 3, "h": 2}, {"kind": "rack", "x": 8, "y": 3, "h": 2},
-        {"kind": "rack", "x": 9, "y": 3, "h": 2}, {"kind": "rack", "x": 10, "y": 3, "h": 2},
-        {"kind": "rack", "x": 11, "y": 3, "h": 2}, {"kind": "rack", "x": 12, "y": 3, "h": 2},
-        {"kind": "rack", "x": 13, "y": 3, "h": 2}, {"kind": "rack", "x": 14, "y": 3, "h": 2},
-        {"kind": "rack", "x": 15, "y": 3, "h": 2}, {"kind": "rack", "x": 16, "y": 3, "h": 2},
-        {"kind": "rack", "x": 17, "y": 3, "h": 2}, {"kind": "rack", "x": 18, "y": 3, "h": 2},
-        {"kind": "rack", "x": 3, "y": 8, "h": 2}, {"kind": "rack", "x": 4, "y": 8, "h": 2},
-        {"kind": "rack", "x": 5, "y": 8, "h": 2}, {"kind": "rack", "x": 6, "y": 8, "h": 2},
-        {"kind": "rack", "x": 7, "y": 8, "h": 2}, {"kind": "rack", "x": 8, "y": 8, "h": 2},
-        {"kind": "rack", "x": 9, "y": 8, "h": 2}, {"kind": "rack", "x": 10, "y": 8, "h": 2},
-        {"kind": "rack", "x": 11, "y": 8, "h": 2}, {"kind": "rack", "x": 12, "y": 8, "h": 2},
-        {"kind": "rack", "x": 13, "y": 8, "h": 2}, {"kind": "rack", "x": 14, "y": 8, "h": 2},
-        {"kind": "rack", "x": 15, "y": 8, "h": 2}, {"kind": "rack", "x": 16, "y": 8, "h": 2},
-        {"kind": "rack", "x": 17, "y": 8, "h": 2}, {"kind": "rack", "x": 18, "y": 8, "h": 2},
-        {"kind": "rack", "x": 3, "y": 13, "h": 2}, {"kind": "rack", "x": 4, "y": 13, "h": 2},
-        {"kind": "rack", "x": 5, "y": 13, "h": 2}, {"kind": "rack", "x": 6, "y": 13, "h": 2},
-        {"kind": "rack", "x": 7, "y": 13, "h": 2}, {"kind": "rack", "x": 8, "y": 13, "h": 2},
-        {"kind": "rack", "x": 9, "y": 13, "h": 2}, {"kind": "rack", "x": 10, "y": 13, "h": 2},
-        {"kind": "rack", "x": 11, "y": 13, "h": 2}, {"kind": "rack", "x": 12, "y": 13, "h": 2},
-        {"kind": "rack", "x": 13, "y": 13, "h": 2}, {"kind": "rack", "x": 14, "y": 13, "h": 2},
-        {"kind": "rack", "x": 15, "y": 13, "h": 2}, {"kind": "rack", "x": 16, "y": 13, "h": 2},
-        {"kind": "rack", "x": 17, "y": 13, "h": 2}, {"kind": "rack", "x": 18, "y": 13, "h": 2}
-      ],
+      "slots": [],
       "fixtures": [
-        {"item": "isp_fiber", "x": 18, "y": 1}
+        {"item": "isp_fiber", "x": 18, "y": 1},
+        {"item": "desk_pc", "x": 7, "y": 2}
       ],
       "cols": 36,
       "rows": 20,
-      "aisles": [5, 6, 10, 11, 15],
-      "safetyRow": 16
+      "aisles": [5, 6, 10, 11, 15]
     }
   }
 }

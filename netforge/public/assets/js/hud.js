@@ -109,6 +109,7 @@ export function mountHud(store) {
     const slot = e.target.closest('[data-item]');
     if (!slot) return;
     store.selectItem(slot.dataset.item);
+    if (store.placingItem() && matchMedia('(min-width: 901px)').matches) store.set({ tab: null }); // out of the way of the map
     const map = $('map').getBoundingClientRect();
     if (store.placingItem() && (map.bottom < 60 || map.top > innerHeight - 60)) $('map').scrollIntoView({ block: 'center', behavior: 'smooth' });
   });
@@ -223,12 +224,8 @@ export function mountHud(store) {
 
     /* rail + tabs + cable bar */
     document.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === s.tool));
-    document.querySelectorAll('[data-tab]').forEach((b) => {
-      b.classList.toggle('on', b.dataset.tab === s.tab);
-      if (b.getAttribute('role') === 'tab') b.setAttribute('aria-selected', String(b.dataset.tab === s.tab));
-    });
-    $('pane-inv').hidden = s.tab !== 'inv';
-    $('pane-shop').hidden = s.tab !== 'shop';
+    document.querySelectorAll('.rail [data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === s.tab));
+    $('drawer').hidden = s.tab !== 'inv'; // the inventory only shows when you ask for it (I); the shop is on the computer
     $('cablebar').hidden = s.tool !== 'cable';
     document.querySelectorAll('[data-cable]').forEach((b) => {
       b.classList.toggle('on', b.dataset.cable === s.cable);
@@ -531,7 +528,8 @@ export function mountHud(store) {
         return `<div class="port ${c ? c.status : 'free'}"><span class="led"></span><span class="pname">${esc(p.name)}</span><span class="to">${esc(what)}</span></div>`;
       }).join('');
       foot = 'C to cable, Del to unplug';
-      if (!dev.fixed) rows = tierLine(dev) + workerLine(s, dev) + rows + deviceActions(s, dev);
+      if (!dev.fixed) rows = tierLine(dev) + rows + deviceActions(s, dev);
+      else rows += termButton(s, dev); // the desk computer: console sessions
     }
     el.innerHTML = `<h3>${esc(dev.label)} <span>${sub}</span>
       <button class="x" data-close-picker="1" aria-label="Close"><i class="ti ti-x"></i></button></h3>${rows}<p class="foot">${foot}</p>`;
@@ -550,7 +548,7 @@ export function mountHud(store) {
       perk = `boosts +${dev.netBoost}%`;
       tip = `${dev.label} earns nothing itself, but every device connected to the internet through it earns ${dev.netBoost}% more. Routers and switches in a row multiply. Upgrades raise the boost: x1.5 at tier 2, x2 at tier 3.`;
     } else if (dev.rate > 0) {
-      perk = dev.earning > 0 ? `earning ${rate(dev.earning)}` : dev.item_code === 'pc' && !dev.worker ? `${rate(dev.rate)} with a worker` : `${rate(dev.rate)} when online`;
+      perk = dev.earning > 0 ? `earning ${rate(dev.earning)}` : `${rate(dev.rate)} when online`;
       tip = dev.earning > 0
         ? `${dev.label} is online and earns ${rate(dev.earning)}. Upgrades raise that: x1.5 at tier 2, x2 at tier 3.`
         : dev.radio === 'client' ? `${dev.label} earns ${rate(dev.rate)} once it’s on Wi-Fi: it needs an access point or wireless router online in this room.`
@@ -590,21 +588,13 @@ export function mountHud(store) {
     return `<div class="actions">${upBtn}<button class="act" data-move="${dev.id}" data-tip="Move it to another free spot. Its cables stay plugged in."><i class="ti ti-arrows-move" aria-hidden="true"></i>Move</button></div>${termButton(s, dev)}${cardSlot(s, dev)}${moduleSlot(s, dev)}`;
   }
 
-  /** Who works a desktop: you (the garage's first), an earner, or no one. */
-  function workerLine(s, dev) {
-    if (dev.item_code !== 'pc') return '';
-    if (dev.worker) return `<p class="tierline on" data-tip="${esc(dev.worker === 'you' ? 'You work this desktop yourself, for free. Any more desktops need staff, and you can only hire in the office or the datacentre.' : `${dev.worker} works this desktop. Staff (H) shows what they do and what they cost.`)} While it’s online, every rack server here earns 10% more."><span>Worked by</span><span>${esc(dev.worker)}</span></p>`;
-    const hire = s.staff?.canHire;
-    return `<p class="tierline warn" data-tip="${esc(hire ? 'A desktop needs someone at it to earn. Hire an earner from the resumes in Staff (H).' : 'In the garage you work one desktop yourself. More desktops need staff, and you can only hire in the office or the datacentre.')}"><span>Worked by</span><span>no one</span></p>${hire ? '<button class="wide" data-open-staff><i class="ti ti-id-badge-2" aria-hidden="true"></i>Hire an earner</button>' : ''}`;
-  }
-
-  /** Work Laptops and consoled Cisco routers and switches open a terminal. */
+  /** The desk computer and consoled Cisco routers and switches open a terminal. */
   function termButton(s, dev) {
-    if (dev.item_code !== 'work_laptop' && !dev.cli) return '';
+    if (dev.item_code !== 'desk_pc' && !dev.cli) return '';
     const linked = s.cables.some((c) => c.kind === 'console' && (c.a_device_id === dev.id || c.b_device_id === dev.id));
-    const tip = dev.item_code === 'work_laptop'
-      ? (linked ? 'Open a console session on the router or switch at the other end of the console cable.' : 'Plug a console cable from this laptop’s Console port into a Cisco router’s or switch’s Con0, then open the terminal.')
-      : dev.configured ? `${dev.label} is configured and saved: it boosts 25% more. Open the terminal to change it.` : `Configure ${dev.label} from a Work Laptop: run a console cable from the laptop’s Console port to Con0, then open the terminal. Configured and saved, it boosts 25% more.`;
+    const tip = dev.item_code === 'desk_pc'
+      ? (linked ? 'Open a console session on a router or switch at the other end of a console cable.' : 'Plug a console cable from one of the computer’s Con ports into a Cisco router’s or switch’s Con0, then open the terminal.')
+      : dev.configured ? `${dev.label} is configured and saved: it boosts 25% more. Open the terminal to change it.` : `Configure ${dev.label} from your computer: run a console cable from the desk computer to Con0, then open the terminal. Configured and saved, it boosts 25% more.`;
     return `<button class="wide term-btn${dev.configured ? ' done' : ''}" data-term="${dev.id}" data-tip="${esc(tip)}"><i class="ti ti-terminal-2" aria-hidden="true"></i>${dev.configured ? 'Configured: open terminal' : 'Open terminal'}</button>`;
   }
 

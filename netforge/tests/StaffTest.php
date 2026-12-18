@@ -51,22 +51,26 @@ $staff = function (string $role, int $level, int $pct, string $loc) use ($uid): 
     return (int) Db::pdo()->lastInsertId();
 };
 $earns = fn (int $id) => round(Income::summary($uid)['byDevice'][$id] ?? 0.0, 2);
-$pcRate = (int) Db::one('SELECT income_per_sec r FROM item_types WHERE code = "pc"')['r'];
+$rack = function (string $loc, int $x, int $y, string $label) use ($uid, $dev): int { // a server in a powered rack
+    $id = $dev('server', $loc, $x, $y, $label);
+    Db::exec('UPDATE devices SET rack_u = 1 WHERE id = ?', [$id]);
+    Db::exec('UPDATE devices SET rack_u = 12 WHERE id = ?', [$dev('pdu', $loc, $x, $y, "PDU-$label")]);
+    return $id;
+};
+$pcRate = (int) Db::one('SELECT income_per_sec r FROM item_types WHERE code = "server"')['r'];
 
 try {
     echo "Resumes\n";
     $cands = Staff::candidates($uid);
     check('three resumes are waiting', count($cands), 3);
-    $earnerEvery = true;
-    for ($k = 0; $k < 12; $k++) { // reject the earners: one always comes back
+    $roles = [];
+    for ($k = 0; $k < 12; $k++) { // turn them all down a few times: no desk workers any more
         foreach (Staff::candidates($uid) as $c) {
-            if ($c['role'] === 'earner') {
-                Staff::reject($uid, $c['id']);
-            }
+            $roles[] = $c['role'];
+            Staff::reject($uid, $c['id']);
         }
-        $earnerEvery = $earnerEvery && in_array('earner', array_column(Staff::candidates($uid), 'role'), true);
     }
-    check('there is always an earner among them', $earnerEvery, true);
+    check('no desk workers among them', in_array('earner', $roles, true), false);
     $cands = Staff::candidates($uid);
     check('each says what they do and what they cost', $cands[0]['does'] !== '' && str_contains($cands[0]['costs'], '%'), true);
     check('no hiring in the garage', str_contains(err(fn () => Staff::hire($uid, $cands[0]['id'])), 'office or the datacentre'), true);
@@ -79,33 +83,25 @@ try {
     check('and a new resume arrives', count(Staff::candidates($uid)), 3);
     Db::exec('DELETE FROM staff WHERE user_id = ?', [$uid]);
 
-    echo "Desktops need someone at them\n";
+    echo "Servers in racks earn\n";
     $gIsp = $dev('isp_box', 'garage', 10, 1, 'ISP-G');
-    $gPc1 = $dev('pc', 'garage', 2, 2, 'PC-G1');
-    $gPc2 = $dev('pc', 'garage', 3, 2, 'PC-G2');
-    $link($gIsp, 'LAN', $gPc1, 'Fa0');
-    check('in the garage you work the first desktop yourself', $earns($gPc1), (float) $pcRate);
-    $link($gPc2, 'Fa0', $dev('switch8', 'garage', 6, 2, 'SW-G'), 'Fa0/1');
-    check('a second garage desktop has no one at it', $earns($gPc2), 0.0);
+    $gPc1 = $rack('garage', 9, 9, 'SRV-G');
+    $link($gIsp, 'LAN', $gPc1, 'Eth0');
+    check('a racked garage server earns', $earns($gPc1), (float) $pcRate);
     $oIsp = $dev('isp_box', 'office', 14, 1, 'ISP-O');
-    $oPc = $dev('pc', 'office', 4, 3, 'PC-O');
-    $link($oIsp, 'LAN', $oPc, 'Fa0');
-    check('an office desktop earns nothing with no one at it', $earns($oPc), 0.0);
-    $e = $staff('earner', 1, 50, 'office');
-    check('a junior earner works it at x1', $earns($oPc), (float) $pcRate);
-    check('and takes 50% of it as salary', round(Income::summary($uid)['pay'][$e], 2), round($pcRate * 0.5, 2));
-    Db::exec('UPDATE staff SET level = 3 WHERE id = ?', [$e]);
-    check('a mid-level earner makes it earn x1.5', $earns($oPc), round($pcRate * 1.5, 2));
+    $oPc = $rack('office', 20, 9, 'SRV-O');
+    $link($oIsp, 'LAN', $oPc, 'Eth0');
+    check('so does one in the office, with no one hired', $earns($oPc), (float) $pcRate);
 
     echo "The other roles\n";
     $a = $staff('admin', 2, 50, 'office');
-    check('a level-2 admin lifts the office 6%', $earns($oPc), round($pcRate * 1.5 * 1.06, 2));
-    check('and takes half of what they add', round(Income::summary($uid)['pay'][$a], 2), round($pcRate * 1.5 * 0.06 * 0.5, 2));
+    check('a level-2 admin lifts the office 6%', $earns($oPc), round($pcRate * 1.06, 2));
+    check('and takes half of what they add', round(Income::summary($uid)['pay'][$a], 2), round($pcRate * 0.06 * 0.5, 2));
     check('the admin does nothing for the garage', $earns($gPc1), (float) $pcRate);
     $tempBefore = Facility::all($uid)['office']['temp'];
     $t = $staff('technician', 3, 3, 'office');
     check('a technician cools the office', Facility::all($uid)['office']['temp'] < $tempBefore, true);
-    check('for 3% of the office’s income', round(Income::summary($uid)['pay'][$t], 2), round($pcRate * 1.5 * 1.06 * 0.03, 2));
+    check('for 3% of the office’s income', round(Income::summary($uid)['pay'][$t], 2), round($pcRate * 1.06 * 0.03, 2));
     $shieldBefore = Income::shield($uid);
     $staff('security', 2, 2, 'office');
     check('a level-2 analyst blocks 10% more of an attack', Income::shield($uid) - $shieldBefore, 10);
@@ -114,10 +110,10 @@ try {
 
     echo "Room for staff\n";
     for ($i = Db::one('SELECT COUNT(*) n FROM staff WHERE user_id = ? AND location = "office"', [$uid])['n']; $i < Staff::PLACES['office']; $i++) {
-        $staff('earner', 1, 50, 'office');
+        $staff('security', 1, 1, 'office');
     }
     check('a full office refuses another hire', str_contains(err(fn () => Staff::hire($uid, Staff::candidates($uid)[0]['id'])), 'full'), true);
-    Staff::fire($uid, $e);
+    Staff::fire($uid, $a);
     check('letting someone go frees a place', count(array_filter(Staff::team($uid), fn ($s) => $s['location'] === 'office')), Staff::PLACES['office'] - 1);
 } finally {
     Db::exec('DELETE FROM users WHERE id = ?', [$uid]);

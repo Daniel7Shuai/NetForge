@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace NetForge;
 
 /**
- * A small Cisco IOS command line for routers and switches, reached from a Work Laptop over a console
+ * A small Cisco IOS command line for routers and switches, reached from the desk computer over a console
  * cable. Enough of IOS for the CCNA basic device setup: modes (user, privileged, global config,
  * interface config), abbreviations (conf t, int g0/0, sh ip int br, wr), hostname, enable secret,
  * interface ip address / shutdown / description, show running-config / startup-config /
@@ -20,6 +20,9 @@ final class Cli
     private const LONG = ['fa' => 'FastEthernet', 'gi' => 'GigabitEthernet', 'eth' => 'Ethernet', 'se' => 'Serial'];
 
     /* ---------- which devices, and the console link ---------- */
+
+    /** What a console cable runs to, to configure a device: the desk computer in every place. */
+    public const CONSOLES = ['desk_pc'];
 
     /** Does this device (a row with sprite and ports) run IOS on its console? Routers and switches. */
     public static function supports(array $d): bool
@@ -48,8 +51,8 @@ final class Cli
     }
 
     /**
-     * The device a Work Laptop is consoled into, or the Work Laptop consoled into a device:
-     * [laptop row, device row] when a console cable joins a Work Laptop to a supported device.
+     * The device the desk computer is consoled into, or the desk computer consoled into a device:
+     * [computer row, device row] when a console cable joins the desk computer to a supported device.
      */
     public static function link(int $userId, int $deviceId): ?array
     {
@@ -57,7 +60,7 @@ final class Cli
                            WHERE c.user_id = ? AND t.cable_kind = "console" AND (c.a_device_id = ? OR c.b_device_id = ?)', [$userId, $deviceId, $deviceId]) as $c) {
             $ends = array_map(fn ($id) => Db::one('SELECT d.id, d.label, d.item_code, d.config, d.modules, t.name, t.sprite, t.ports FROM devices d JOIN item_types t ON t.code = d.item_code WHERE d.id = ?', [(int) $id]), [$c['a'], $c['b']]);
             foreach ([[0, 1], [1, 0]] as [$i, $j]) {
-                if ($ends[$i] && $ends[$j] && $ends[$i]['item_code'] === 'work_laptop' && self::supports($ends[$j])) {
+                if ($ends[$i] && $ends[$j] && in_array($ends[$i]['item_code'], self::CONSOLES, true) && self::supports($ends[$j])) {
                     $ends[$j]['ports'] = Racks::ports((string) $ends[$j]['ports'], $ends[$j]['modules']);
                     return [$ends[$i], $ends[$j]];
                 }

@@ -24,9 +24,9 @@ $students = (int) Db::one('SELECT COUNT(*) n FROM users WHERE role = "student"')
 // The three journeys: where your network lives as you progress.
 $journeys = [
     ['name' => 'The garage', 'icon' => 'ti-home-cog', 'from' => 0, 'to' => 2,
-     'pitch' => 'A busted laptop, a fibre box on the wall and a lot to learn. Get yourself online.'],
+     'pitch' => 'A workbench, an empty rack and a fibre box on the wall. Build your first server and get it online.'],
     ['name' => 'The office', 'icon' => 'ti-building', 'from' => 3, 'to' => 5,
-     'pitch' => 'Desks, switches and a server room behind glass. Wire a real small-business network.'],
+     'pitch' => 'A walled-off workshop and a big server floor. Put racks wherever you like and wire them up.'],
     ['name' => 'The datacentre', 'icon' => 'ti-server-2', 'from' => 6, 'to' => 8,
      'pitch' => 'Racks, routing and the attacks that come with them. Run it, and defend it.'],
 ];
@@ -55,7 +55,7 @@ require __DIR__ . '/../src/views/head.php';
     <canvas id="hero-art" width="320" height="192" aria-hidden="true"></canvas>
     <div class="hero-copy">
       <h1 id="hero-title">Learn networking by building&nbsp;one.</h1>
-      <p class="lede">Start in a garage with a cracked laptop. Answer CCNA questions to level up, rent out your network to pay for gear, then cable it port to port and keep the attackers out.</p>
+      <p class="lede">Start in a garage with a workbench and an empty rack. Answer CCNA questions to level up, rent out your network to pay for gear, then cable it port to port and keep the attackers out.</p>
       <div class="hero-cta">
         <a class="btn primary big" href="register.php">Start building, it’s free</a>
         <a class="btn ghost big" href="#journeys">See the topics</a>

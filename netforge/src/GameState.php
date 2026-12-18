@@ -73,7 +73,6 @@ final class GameState
         ));
 
         $income = \NetForge\Progress\Income::summary($userId);
-        $desks = Staff::desks($userId);
         $built = Servers::racked($userId);
         $devices = array_map(fn ($r) => [
             'id'        => (int) $r['id'],
@@ -108,9 +107,8 @@ final class GameState
             'powerW'    => $built[(int) $r['id']]['watts'] ?? (int) $r['power_w'],
             'genW'      => (int) $r['gen_w'],
             'coolW'     => (int) $r['cool_w'],
-            'cli'       => Cli::supports($r),                                   // has an IOS console a Work Laptop can open
+            'cli'       => Cli::supports($r),                                   // has an IOS console the desk computer can open
             'configured' => Cli::supports($r) && Cli::configured($r['config'], $r),
-            'worker'    => $r['item_code'] === 'pc' ? ($desks[(int) $r['id']]['name'] ?? null) : null, // who works this desktop (null: no one)
         ], Db::all(
             'SELECT d.id, d.item_code, d.label, d.tile_x, d.tile_y, d.fixed, d.tier, d.gpu_card, d.rack_u, d.modules, d.config, t.rack_u size, t.bays, t.rack_boost, COALESCE(g.boost_pct, 0) gpu_boost,
                     t.name, t.power_w, t.gen_w, t.cool_w, t.max_tier, t.shield_pct, t.income_per_sec, t.slot_kinds, t.sprite, t.height, t.ports, t.shop_group, t.boost_pct, t.radio, t.site_boost
@@ -175,7 +173,6 @@ final class GameState
 
         // the workshop: servers built by hand, and what each could host
         $workshop = Servers::forClient($userId, $income['byDevice']);
-        $facility['deskBoost'] = \NetForge\Progress\Income::deskBoost($userId)[$location] ?? 0;
 
         return compact('user', 'inventory', 'shop', 'devices', 'cables', 'log', 'objective', 'progress', 'locations', 'furniture', 'events', 'racks', 'wishlist', 'facility', 'staff', 'workshop');
     }

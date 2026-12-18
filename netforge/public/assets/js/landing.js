@@ -1,5 +1,5 @@
 // Landing page hero: the actual game's garage, drawn with the game's own pixel art,
-// set up the way a new player builds it: laptop, home router, cables up to the ISP box.
+// set up the way a new player builds it: a server in the rack, a home router, cables up to the ISP box.
 import * as art from './game/art.js';
 import { TILE, COLS, ROWS, setLocation, LOC } from './game/layout.js';
 
@@ -25,14 +25,15 @@ const at = (name, tx, ty) => {
   const s = art.SPRITES[name];
   return { name, x: tx * TILE + s.off[0], y: ty * TILE + s.off[1], s, img: sprite(name) };
 };
-const devices = [at('ispbox', 10, 1), at('laptop', 2, 2), at('homerouter', 6, 2)];
+const rackAt = LOC.starterRack || { x: 9, y: 9 };
+const devices = [at('ispbox', 10, 1), at('rack', rackAt.x, rackAt.y), at('homerouter', 10, 2), at('deskpc', 8, 2)];
 const port = (d, dx = 0) => ({ x: d.x + d.s.port[0] + dx, y: d.y + d.s.port[1] });
-const [isp, laptop, router] = devices;
+const [isp, rack, router] = devices;
 // same routing as the game: down from each port to a floor line, then across
 const route = (a, b, y) => [[a.x, a.y], [a.x, y], [b.x, y], [b.x, b.y]];
 const cables = [
   route(port(isp), port(router, -3), 54),
-  route(port(laptop), port(router, 3), 56),
+  route(port(router, 3), port(rack), (rackAt.y + 2) * TILE + 2),
 ];
 
 const playerImg = document.createElement('canvas');

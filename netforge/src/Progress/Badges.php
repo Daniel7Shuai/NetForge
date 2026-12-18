@@ -20,7 +20,7 @@ final class Badges
         $exists = fn (string $sql) => fn (int $u) => Db::one($sql, [$u]) !== null;
         $count = fn (string $sql, int $n) => fn (int $u) => (int) Db::one($sql, [$u])['n'] >= $n;
         return [
-            'first_boot'   => $exists('SELECT 1 FROM devices WHERE user_id = ? AND item_code = "laptop"'),
+            'first_boot'   => $exists('SELECT 1 FROM server_builds WHERE user_id = ? AND os IS NOT NULL'),
             'first_lesson' => $exists('SELECT 1 FROM level_progress WHERE user_id = ? AND completed_at IS NOT NULL'),
             'online'       => fn (int $u) => Income::online($u) !== [],
             'shopper'      => $exists('SELECT 1 FROM event_log WHERE user_id = ? AND message LIKE "Bought %"'),

@@ -1,0 +1,43 @@
+-- NetForge: a workshop and a computer in every place, and money only from servers in racks.
+-- Run after schema_servers.sql. Safe to run more than once.
+--
+-- Every place has a workbench (build servers) and a desk with your computer on it (learn, shop,
+-- manage everything). Laptops, desktop PCs and office desks are gone: what earns is gear mounted
+-- in a rack. Console cables plug into the desk computer, which runs the CLI for routers and switches.
+-- Players who had laptops, PCs or desks get what they paid back (src/MapMigration.php, version 7).
+SET NAMES utf8mb4;
+USE netforge;
+
+/* ---------- the desk computer: a fixture in every place, with console ports ---------- */
+INSERT INTO item_types (code, name, category, sprite, label_prefix, slot_kinds, height, rack_u, ports, description, max_tier, shop_group) VALUES
+ ('desk_pc', 'Desk computer', 'device', 'deskpc', 'Desk', NULL, 1, 1,
+  '[{"name":"Con0","kind":"console"},{"name":"Con1","kind":"console"},{"name":"Con2","kind":"console"},{"name":"Con3","kind":"console"}]',
+  'Your computer. Learn, shop and run everything from it. Plug a console cable from a router or switch into it to configure that device.', 1, 'end')
+ON DUPLICATE KEY UPDATE name = VALUES(name), category = VALUES(category), sprite = VALUES(sprite), label_prefix = VALUES(label_prefix),
+  slot_kinds = VALUES(slot_kinds), ports = VALUES(ports), description = VALUES(description), shop_group = VALUES(shop_group);
+UPDATE item_types SET income_per_sec = 0, power_w = 0 WHERE code = 'desk_pc';
+
+/* ---------- no more laptops, desktops, office desks or desktop Wi-Fi cards for sale ---------- */
+DELETE FROM shop_items WHERE item_code IN ('laptop', 'pc', 'work_laptop', 'desk_kit', 'wmp300n'); -- the Wi-Fi card only fitted desktops
+-- nor the phones, printers, TVs and IoT gear that earned standing on the floor: only rack gear earns now
+DELETE FROM shop_items WHERE item_code IN ('smartphone', 'printer', 'tablet', 'smart_tv', 'ip_phone', 'iot_light', 'iot_plug', 'iot_thermo', 'iot_waste', 'iot_env', 'iot_parking', 'iot_street', 'iot_traffic', 'iot_plc');
+
+/* ---------- racks: cheap, from the start, and they go on any open floor ---------- */
+UPDATE shop_items SET price = 25000, unlock_level = 1 WHERE item_code = 'server_rack';
+UPDATE item_types SET description = 'An empty 12U rack cabinet. Place it on any open floor, then mount gear in it: a PDU first, so it has power.' WHERE code = 'server_rack';
+-- the rack bundle (rack, PDU, rack switch and cables) comes down with it, still cheaper than its parts (32.7k)
+UPDATE shop_items SET price = 30000, unlock_level = 1 WHERE item_code = 'bundle_rack' AND seller IS NULL;
+
+/* ---------- the start: enough for the Starter server bundle ---------- */
+UPDATE game_config SET value = '10000', note = 'Credits a new player starts with: enough for the Starter server bundle. After that, money comes from servers in racks.' WHERE name = 'start_credits';
+
+/* ---------- objectives: the first server first, then the router, then learning ---------- */
+DELETE FROM objectives WHERE goal LIKE '%"laptop"%';
+UPDATE objectives SET sort_order = 10, title = 'Buy the Starter server bundle (Shop, on your computer)' WHERE goal LIKE '%"step":"parts"%';
+UPDATE objectives SET sort_order = 11, title = 'Build the server at the workbench (N)' WHERE goal LIKE '%"step":"built"%';
+UPDATE objectives SET sort_order = 12 WHERE goal LIKE '%"step":"os"%';
+UPDATE objectives SET sort_order = 13 WHERE goal LIKE '%"step":"app"%';
+UPDATE objectives SET sort_order = 14 WHERE goal LIKE '%"step":"online"%';
+UPDATE objectives SET sort_order = 20, title = 'Buy a home router and put it on the shelf' WHERE goal LIKE '%"type":"place","item":"home_router"%';
+UPDATE objectives SET sort_order = 21, title = 'Link the ISP box to the router’s WAN port' WHERE goal LIKE '%"a":"isp_box","b":"home_router"%';
+UPDATE objectives SET sort_order = 30, title = 'Open Learn on your computer and finish your first lesson' WHERE goal LIKE '%"type":"level"%';

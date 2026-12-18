@@ -8,7 +8,7 @@ use NetForge\GameError;
 use NetForge\GameState;
 use NetForge\Progress\Income;
 
-// The Work Laptop's console terminal. Either end of the console cable can be given as {device}.
+// The desk computer's console terminal. Either end of the console cable can be given as {device}.
 // POST {action: "open", device}                      -> {device: {id, label, name, switch}, prompt, checklist}
 // POST {action: "run", device, line, mode, iface}    -> {output, mode, iface, prompt, checklist, configured, state?}
 //   (state comes back when the config was saved, since a configured device boosts more)
@@ -17,7 +17,7 @@ Api::run(function () use ($uid): void {
     $in = Api::body();
     $link = is_int($in['device'] ?? null) ? Cli::link($uid, $in['device']) : null;
     if ($link === null) {
-        throw new GameError('Run a console cable from a Work Laptop’s console port to the router’s or switch’s console port (Con0) first.');
+        throw new GameError('Run a console cable from the desk computer to the router’s or switch’s console port (Con0) first.');
     }
     [, $dev] = $link;
     if (($in['action'] ?? '') === 'open') {

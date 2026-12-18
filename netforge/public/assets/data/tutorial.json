@@ -8,76 +8,20 @@
         ["teacher", "Three nights ago DataTech raided us. {lucas} used his Reapers to do his dirty work, and they took your dad. NetForge is gone."],
         ["teacher", "Lawyers won’t beat DataTech. Networks will. Learn everything your dad knew, build your own datacentre, and grow big enough to buy DataTech out from under {lucas}."],
         ["teacher", "Then we walk in the front door and bring {dad} home."],
-        ["teacher", "It starts here, in your garage, with one laptop. Let’s get it online, so it starts earning credits for you."]
+        ["teacher", "It starts here, in your garage: a workbench, your computer and one empty rack. Let’s build you a server, so it starts earning credits for you."]
       ]
     },
     {
-      "id": "laptop",
+      "id": "tour",
       "say": [
-        ["teacher", "First, the laptop. Open your inventory (I), click the laptop, then click the glowing spot on the workbench. You’ll carry it over yourself."]
-      ],
-      "task": "Place your laptop on the workbench.",
-      "goal": "placed:laptop",
-      "glow": "#pane-inv [data-item=\"laptop\"], .rail [data-tab=\"inv\"]"
-    },
-    {
-      "id": "buy-router",
-      "say": [
-        ["teacher", "Nice! A laptop on its own can’t reach the internet, though. It needs a router."],
-        ["teacher", "Open the shop (B) and buy a home router. You started with enough credits for one."]
-      ],
-      "task": "Buy a home router in the shop.",
-      "goal": "owns:home_router",
-      "glow": ".rail [data-tab=\"shop\"], .drawer [data-tab=\"shop\"]"
-    },
-    {
-      "id": "place-router",
-      "say": [
-        ["teacher", "Got it. Put it on the shelf: pick it in your inventory, then click the glowing shelf spot."]
-      ],
-      "task": "Place the home router on the shelf.",
-      "goal": "placed:home_router",
-      "glow": "#pane-inv [data-item=\"home_router\"], .rail [data-tab=\"inv\"]"
-    },
-    {
-      "id": "buy-copper",
-      "say": [
-        ["teacher", "Devices talk through cables. Buy a pack of copper cable: that’s the straight-through kind, for joining a router to the ISP box and your laptop."]
-      ],
-      "task": "Buy a pack of copper cable.",
-      "goal": "owns:copper",
-      "glow": ".rail [data-tab=\"shop\"], .drawer [data-tab=\"shop\"]"
-    },
-    {
-      "id": "link-isp",
-      "say": [
-        ["teacher", "Now the important bit. That box on the wall is the ISP box: your connection to the internet."],
-        ["teacher", "Pick the cable tool (C). Click the ISP box and choose its LAN port, then click your router and choose its WAN port."]
-      ],
-      "task": "Cable the ISP box’s LAN port to the router’s WAN port.",
-      "goal": "link:isp_box:home_router",
-      "glow": ".rail [data-tool=\"cable\"]"
-    },
-    {
-      "id": "link-laptop",
-      "say": [
-        ["teacher", "The router’s online! Last link: plug your laptop’s Eth0 port into one of the router’s LAN ports."]
-      ],
-      "task": "Cable the laptop to a router LAN port.",
-      "goal": "link:laptop:home_router",
-      "glow": ".rail [data-tool=\"cable\"]"
-    },
-    {
-      "id": "online",
-      "say": [
-        ["teacher", "You’re online! See the coins popping out? Your network now earns credits every second. Watch the wallet at the top."],
-        ["teacher", "The laptop does the earning. Routers and switches earn nothing themselves, but every device behind them earns more: your router adds 25%."],
-        ["teacher", "Spend them in the shop, but it only sells what your level allows. You level up by learning."],
-        ["teacher", "Lessons are on your computer, on the desk by the window. Click it, then open Learn. The server manager, staff and the rest are on it too."],
-        ["hacker", "Heh. Cute little network, {player}."],
+        ["teacher", "Your computer’s on the desk, next to the workbench. Click it, or press P. Learn, the shop and everything else are on it."],
+        ["teacher", "The workbench is where you build servers from parts (N). The rack at the back is where they go to earn."],
+        ["teacher", "Only servers in a rack earn credits. Routers and switches earn nothing themselves, but every server behind them earns more."],
+        ["teacher", "You level up by learning, and your level decides what the shop sells. Lessons are in Learn, on your computer (L)."],
+        ["hacker", "Heh. Cute little garage, {player}."],
         ["hacker", "Be a shame if someone… came knocking."],
         ["teacher", "Ignore them. That’s {hacker}, and they’ll be back. Learn your lessons and you’ll stop every attack."],
-        ["teacher", "That’s the basics. Sit at your computer and open Learn (or press L) whenever you’re ready. Good luck!"]
+        ["teacher", "You’ve got just enough credits for a starter server. Let’s build it together."]
       ]
     }
   ],
@@ -92,16 +36,16 @@
   "serverGuide": {
     "_about": "The server guide (serverguide.js). Each step: what Ada says, the task card, the goal that ends it, rack (the work is in the rack: point at it) and u (which end of the rack to point at when mounting).",
     "offer": [
-      ["teacher", "{player}, you’ve saved enough for a server. A laptop earns pocket money. Servers are the real business."],
-      ["teacher", "Want me to show you how to build one? We’ll buy the parts, put it together, install an operating system and rack it."]
+      ["teacher", "{player}, you’ve got enough credits for a server. Servers in racks are where the money is."],
+      ["teacher", "Want me to show you how to build one? We’ll buy the parts on your computer, put it together at the workbench, install an operating system and rack it."]
     ],
     "steps": [
       {
         "goal": "parts",
-        "task": "Buy the Starter server bundle in the shop (Bundles).",
-        "glow": "#pane-shop [data-shop-group=\"bundles\"]:not(.on), #pane-shop [data-code=\"bundle_start\"] .buy, .rail [data-tab=\"shop\"]",
+        "task": "On your computer (P), open the Shop and buy the Starter server bundle (Bundles).",
+        "glow": "#pane-shop [data-shop-group=\"bundles\"]:not(.on), #pane-shop [data-code=\"bundle_start\"] .buy, .pc-app[data-app-pc=\"shop\"], .rail [data-open-pc]",
         "say": [
-          ["teacher", "Open the shop (B) and look under Bundles. The Starter server bundle has every part for your first server, plus a PDU, a switch and the cables."]
+          ["teacher", "The shop’s on your computer: click the desk (or press P), open Shop, and look under Bundles. The Starter server bundle has every part for your first server, plus a PDU, a switch and the cables."]
         ]
       },
       {
@@ -252,7 +196,7 @@
     ],
     "cable:copper": [
       ["teacher", "Copper straight-through cable, the everyday one. The wires run pin 1 to pin 1, end to end."],
-      ["teacher", "Use it between unlike devices: a laptop or PC to a router’s LAN port or a switch, or your router’s WAN port to the ISP box."]
+      ["teacher", "Use it between unlike devices: a server to a switch or a router’s LAN port, or your router’s WAN port to the ISP box."]
     ],
     "cable:crossover": [
       ["teacher", "A crossover cable swaps the send and receive wires inside the cable."],
@@ -267,7 +211,7 @@
       ["teacher", "That’s how you set up a new router or switch before it’s on the network. No traffic flows over it, so it earns nothing."]
     ],
     "port:mdi": [
-      ["teacher", "See the host-style ports? That’s MDI: laptops, PCs, servers and a router’s WAN port. They send on one pair of wires and listen on the other."],
+      ["teacher", "See the host-style ports? That’s MDI: servers, PCs and a router’s WAN port. They send on one pair of wires and listen on the other."],
       ["teacher", "Host-style to switch-style takes a straight-through cable. Host to host needs a crossover."]
     ],
     "port:mdix": [
@@ -307,15 +251,10 @@
       ["teacher", "GPUs are in the shop now. Rigs go in a rack and earn on their own; cards go inside a server you build, for AI hosting."],
       ["teacher", "Three sellers: ByteBay is cheap but slower, Apex is the fastest and priciest. Their prices move and stock refills every 20 minutes, so shop around."]
     ],
-    "staff": [
-      ["teacher", "Out here, a desktop doesn't run itself. In the garage you sat at one yourself, but these need staff."],
-      ["teacher", "Press H for Staff. Read the resumes and hire an earner for each desktop. Admins, technicians and security analysts help in other ways."],
-      ["teacher", "Everyone takes a cut of your income, and the good ones take a big one. Hire people who add more than they cost."]
-    ],
     "worklaptop": [
-      ["teacher", "A work laptop! That's how real network engineers set up routers and switches."],
-      ["teacher", "Put it down, pick the console cable, and run it from the laptop's Console port to a Cisco router's or switch's Con0."],
-      ["teacher", "Then click the router and choose Open terminal. Give it a hostname, a secret, an IP address, and save it. A configured device boosts 25% more."]
+      ["teacher", "A Cisco router or switch! Real network engineers set those up over a console cable, and so can you."],
+      ["teacher", "Pick the console cable and run it from a Con port on your desk computer to the device's Con0."],
+      ["teacher", "Then click the device (or your computer) and choose Open terminal. Give it a hostname, a secret, an IP address, and save it. A configured device boosts 25% more."]
     ],
     "furniture": [
       ["teacher", "Running out of spots? Buy furniture in the shop. A desk adds a spot for a PC, a server rack adds a slot for rack gear."],

@@ -8,7 +8,7 @@ const SPOTS = {
   bench: 'on the workbench',
   shelf: 'on a shelf',
   desk: 'on the spot beside a desk',
-  rack: 'in a rack slot (the office server room, the datacentre rows, or a server rack you buy)',
+  rack: 'in a server rack (put racks anywhere on the floor)',
   floor: 'on any open bit of floor',
 };
 const hint = (kinds) => {
@@ -22,7 +22,7 @@ export function createStore() {
     scene: null, // set by MapScene so the HUD can drive hover during drag-and-drop
     state: {
       user: null, inventory: [], shop: [], objective: null, devices: [], cables: [], log: [],
-      tool: 'select', tab: 'inv', cable: 'copper', selectedItem: null, uiFocus: false,
+      tool: 'select', tab: null, cable: 'copper', selectedItem: null, uiFocus: false,
       playerTile: null, busy: false, lastEvent: null, learnOpen: false, locations: [], moving: null, // moving: id of the device being moved
       picker: null,        // {deviceId, mode: 'cable' | 'remove' | 'inspect'}: the port popover
       cableDraft: null,    // {kind, from: {deviceId, port}}: one end plugged in, other in hand
@@ -80,7 +80,8 @@ export function createStore() {
       store.set({ tool, selectedItem: tool === 'select' ? store.state.selectedItem : null, picker: null, cableDraft: null, moving: null });
       if (tool === 'cable') store.cableHint();
     },
-    setTab(tab) { store.set({ tab }); },
+    /** 'inv' toggles the inventory; 'shop' opens the shop on the computer. */
+    setTab(tab) { if (tab === 'shop') { store.openShop?.(); return; } store.set({ tab: store.state.tab === tab ? null : tab }); },
     setCable(cable) { store.set({ cable, cableDraft: store.state.cableDraft ? { ...store.state.cableDraft, kind: cable } : null }); store.cableHint(); },
     selectItem(code, keep = false) {
       const next = !keep && store.state.selectedItem === code ? null : code;
@@ -240,8 +241,7 @@ export function createStore() {
           const res = await api.placeFurniture(item.code, { x: slot.x, y: slot.y });
           store.applyServerState(res.state);
           const left = res.state.inventory.find((i) => i.code === item.code);
-          store.set({ selectedItem: left && left.quantity > 0 ? item.code : null, lastEvent: { type: 'furniture', at: Date.now() } });
-          store.log('ok', res.message);
+          store.set({ selectedItem: left && left.quantity > 0 ? item.code : null, lastEvent: { type: 'furniture', at: Date.now() } }); // its message is in the log the server sent
         } catch (err) {
           store.log('error', err.message);
         } finally {

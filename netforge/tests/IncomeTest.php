@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 // Run: php tests/IncomeTest.php   (needs the netforge database with schema_balance.sql)
-// Who earns: end devices earn; routers and switches earn nothing but boost every device behind them.
+// Who earns: gear mounted in a rack; routers and switches earn nothing but boost every device behind them.
 // Makes its own student and removes it after.
 
 require __DIR__ . '/../src/bootstrap.php';
@@ -30,10 +30,14 @@ Db::exec('INSERT INTO users (username, email, password_hash, role) VALUES (?, ?,
     ["{$tag}_inc", "{$tag}_inc@netforge.test", password_hash('x-password-1', PASSWORD_DEFAULT)]);
 $uid = (int) Db::pdo()->lastInsertId();
 $n = 0;
-$dev = function (string $code, int $tier = 1) use ($uid, &$n): int {
-    Db::exec('INSERT INTO devices (user_id, item_code, label, location, tile_x, tile_y, fixed, tier) VALUES (?, ?, ?, "garage", ?, 0, 0, ?)',
-        [$uid, $code, $code . '-' . ++$n, $n, $tier]);
-    return (int) Db::pdo()->lastInsertId();
+$dev = function (string $code, int $tier = 1, bool $racked = false) use ($uid, &$n): int {
+    Db::exec('INSERT INTO devices (user_id, item_code, label, location, tile_x, tile_y, fixed, tier, rack_u) VALUES (?, ?, ?, "garage", ?, 0, 0, ?, ?)',
+        [$uid, $code, $code . '-' . ++$n, $n, $tier, $racked ? 1 : null]);
+    $id = (int) Db::pdo()->lastInsertId();
+    if ($racked) { // a PDU in the same rack, so it has power
+        Db::exec('INSERT INTO devices (user_id, item_code, label, location, tile_x, tile_y, fixed, rack_u) VALUES (?, "pdu", ?, "garage", ?, 0, 0, 12)', [$uid, 'pdu-' . $n, $n]);
+    }
+    return $id;
 };
 $port = 0;
 $link = function (int $a, int $b) use ($uid, &$port): void { // each cable on its own port (one cable per port)
@@ -41,56 +45,51 @@ $link = function (int $a, int $b) use ($uid, &$port): void { // each cable on it
         [$uid, $a, 'p' . ++$port, $b, 'p' . ++$port]);
 };
 $rate = fn () => round(Income::summary($uid)['gross'], 2); // before the electricity bill (PowerTest covers that)
-$laptop = (int) Db::one('SELECT income_per_sec r FROM item_types WHERE code = "laptop"')['r'];
+$server = (int) Db::one('SELECT income_per_sec r FROM item_types WHERE code = "server"')['r'];
 
 try {
-    echo "Only end devices earn\n";
+    echo "Only gear in a rack earns\n";
     $isp = $dev('isp_box');
-    $lap = $dev('laptop');
-    $link($isp, $lap);
-    check('laptop straight to the ISP box', $rate(), (float) $laptop);
+    $srv = $dev('server', 1, true);
+    $link($isp, $srv);
+    check('a racked server straight to the ISP box', $rate(), (float) $server);
+    Db::exec('UPDATE devices SET rack_u = NULL WHERE id = ?', [$srv]);
+    check('the same server standing on the floor earns nothing', $rate(), 0.0);
+    Db::exec('UPDATE devices SET rack_u = 1 WHERE id = ?', [$srv]);
 
     Db::exec('DELETE FROM cables WHERE user_id = ?', [$uid]);
     $router = $dev('home_router');
     $link($isp, $router);
     check('a router on its own earns nothing', $rate(), 0.0);
-    $link($router, $lap);
-    check('a home router boosts the laptop behind it by 25%', $rate(), round($laptop * 1.25, 2));
+    $link($router, $srv);
+    check('a home router boosts the server behind it by 25%', $rate(), round($server * 1.25, 2));
 
     Db::exec('UPDATE devices SET tier = 3 WHERE id = ?', [$router]);
-    check('a tier-3 router boosts twice as much (50%)', $rate(), round($laptop * 1.5, 2));
+    check('a tier-3 router boosts twice as much (50%)', $rate(), round($server * 1.5, 2));
     Db::exec('UPDATE devices SET tier = 1 WHERE id = ?', [$router]);
 
-    // ISP -> router -> switch -> laptop: boosts multiply
+    // ISP -> router -> switch -> server: boosts multiply
     Db::exec('DELETE FROM cables WHERE user_id = ?', [$uid]);
     $switch = $dev('switch8');
     $link($isp, $router);
     $link($router, $switch);
-    $link($switch, $lap);
-    check('router and switch in a row multiply (x1.25 x1.4)', $rate(), round($laptop * 1.25 * 1.4, 2));
-    check('only the laptop shows coins', array_keys(Income::summary($uid)['byDevice']), [$lap]);
+    $link($switch, $srv);
+    check('router and switch in a row multiply (x1.25 x1.4)', $rate(), round($server * 1.25 * 1.4, 2));
+    check('only the server shows coins', array_keys(Income::summary($uid)['byDevice']), [$srv]);
 
-    echo "Wi-Fi\n";
+    echo "Phones and Wi-Fi\n";
     Db::exec('DELETE FROM cables WHERE user_id = ?', [$uid]);
     Db::exec('DELETE FROM devices WHERE user_id = ? AND id <> ?', [$uid, $isp]);
-    $phoneRate = (int) Db::one('SELECT income_per_sec r FROM item_types WHERE code = "smartphone"')['r'];
     $phone = $dev('smartphone');
-    check('a phone with no access point is offline', $rate(), 0.0);
     $ap = $dev('ap_pt');
-    check('an access point that isn’t cabled gives no Wi-Fi', $rate(), 0.0);
     $link($isp, $ap);
-    check('an online AP-PT puts the phone online (+15%)', $rate(), round($phoneRate * 1.15, 2));
-    Db::exec('DELETE FROM cables WHERE user_id = ?', [$uid]);
-    Db::exec('DELETE FROM devices WHERE id = ?', [$ap]);
-    $lap = $dev('lap_pt');
-    $link($isp, $lap);
-    check('a lightweight AP alone gives no Wi-Fi', $rate(), 0.0);
-    $wlc = $dev('wlc_pt');
-    $link($isp, $wlc);
-    check('with a WLC online it works (+30%)', $rate(), round($phoneRate * 1.3, 2));
+    check('a phone on Wi-Fi earns nothing now', $rate(), 0.0);
+    $srv = $dev('server', 1, true);
+    $link($isp, $srv);
+    check('a racked server next to it does', $rate(), (float) $server);
     $nc = $dev('net_ctrl');
     $link($isp, $nc);
-    check('a Network Controller lifts everything by 10%', $rate(), round($phoneRate * 1.3 * 1.1, 2));
+    check('a Network Controller lifts everything by 10%', $rate(), round($server * 1.1, 2));
 
     echo "Standing on the floor\n";
     Db::exec('UPDATE users SET location = "garage" WHERE id = ?', [$uid]);

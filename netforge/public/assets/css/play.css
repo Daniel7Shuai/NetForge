@@ -1,4 +1,4 @@
-body { display: grid; grid-template-rows: 60px auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: 100vh; overflow: hidden; }
+body { display: grid; grid-template-rows: 60px auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: 100vh; overflow: clip; } /* clip, not hidden: nothing can scroll the page sideways and crop it */
 
 /* top bar */
 .top { display: grid; grid-template-columns: auto 1fr auto; /* the wallet takes the space between, so it never covers either side */ align-items: center; gap: 20px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--grid); }
@@ -80,7 +80,7 @@ body.busy #game canvas { cursor: progress; }
 .menu button:disabled { color: var(--ink-dim); cursor: default; }
 
 /* main grid */
-.main { display: grid; grid-template-columns: 60px minmax(0, 1fr) 320px; grid-template-rows: minmax(0, 1fr) 96px; min-height: 0; }
+.main { display: grid; grid-template-columns: 60px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 96px; min-height: 0; overflow: clip; }
 .rail { background: var(--panel); border-right: 1px solid var(--grid); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0; }
 .tool { position: relative; width: 42px; height: 42px; display: grid; place-items: center; border-radius: var(--r); color: var(--ink-dim); font-size: 21px; border: 1px solid transparent; }
 .tool:hover { color: var(--ink); background: var(--panel-2); }
@@ -91,7 +91,7 @@ body.busy #game canvas { cursor: progress; }
 .rail { grid-column: 1; grid-row: 1; }
 .stage { grid-column: 2; grid-row: 1; }
 .stage { position: relative; display: grid; place-items: center; padding: 16px; min-width: 0; min-height: 0; }
-.map { position: relative; aspect-ratio: 320 / 192; width: min(100%, calc((100vh - 60px - 46px - 96px - 32px) * 320 / 192)); border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(0, 0, 0, .55); background: var(--void); }
+.map { position: relative; aspect-ratio: 320 / 192; width: min(100%, calc((100vh - 60px - 46px - 96px - 32px - 50px) * 320 / 192)); /* room under it for the cable strip */ border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(0, 0, 0, .55); background: var(--void); }
 #game { position: absolute; inset: 0; }
 #game canvas { display: block; image-rendering: pixelated; }
 #tags { position: absolute; inset: 0; pointer-events: none; }
@@ -137,7 +137,8 @@ body.busy #game canvas { cursor: progress; }
 .cablebar button.none { opacity: .5; }
 .tag.act b { background: var(--cyan); }
 
-.cablebar { position: absolute; z-index: 5; left: 12px; top: 12px; display: flex; gap: 4px; padding: 4px; background: rgba(13, 21, 34, .94); border: 1px solid var(--line); border-radius: var(--r); font-size: 13px; }
+/* the cable types: a strip under the map, like a hotbar, so it never covers the room */
+.cablebar { position: absolute; z-index: 5; left: 50%; top: calc(100% + 4px); transform: translateX(-50%); white-space: nowrap; display: flex; gap: 4px; padding: 4px; background: rgba(13, 21, 34, .94); border: 1px solid var(--line); border-radius: var(--r); font-size: 13px; }
 .cablebar[hidden] { display: none; }
 .cablebar button { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: var(--r-sm); color: var(--ink-dim); }
 .cablebar button:hover { color: var(--ink); }
@@ -149,7 +150,13 @@ body.busy #game canvas { cursor: progress; }
 .sw-console { background: var(--violet); }
 
 /* drawer */
-.drawer { background: var(--panel); border-left: 1px solid var(--grid); display: flex; flex-direction: column; min-height: 0; grid-row: 1; grid-column: 3; }
+/* the inventory: hidden until you press I, then it slides over the right of the map */
+.drawer { background: var(--panel); border-left: 1px solid var(--grid); display: flex; flex-direction: column; min-height: 0; grid-row: 1; grid-column: 2; justify-self: end; width: 320px; z-index: 6; box-shadow: -14px 0 40px rgba(0, 0, 0, .45); }
+.drawer[hidden] { display: none; }
+.drawer-head { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--grid); font-weight: 600; }
+.drawer-head > i { color: var(--cyan); font-size: 18px; }
+.drawer-head kbd { font: 11px var(--mono); color: var(--ink-dim); border: 1px solid var(--line); padding: 0 4px; border-radius: 3px; }
+.drawer-head .iconbtn { margin-left: auto; }
 .tabs { display: flex; border-bottom: 1px solid var(--grid); }
 .tabs button { flex: 1; padding: 12px 0 10px; color: var(--ink-dim); font-weight: 500; border-bottom: 2px solid transparent; display: flex; justify-content: center; gap: 8px; align-items: center; }
 .tabs button.on { color: var(--ink); border-color: var(--cyan); }
@@ -551,10 +558,11 @@ button.objective:hover { border-color: var(--ink-dim); }
   .xp small { display: none; }
   .xp .bar { width: 48px; }
   .main { grid-template-columns: 52px minmax(0, 1fr); grid-template-rows: auto auto auto; }
-  .drawer { grid-column: 1 / -1; grid-row: 2; border-left: 0; border-top: 1px solid var(--grid); }
+  .drawer { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; width: auto; border-left: 0; border-top: 1px solid var(--grid); box-shadow: none; }
   .stage { padding: 8px; }
   .map { width: 100%; }
-  .cablebar { left: 6px; top: 6px; gap: 2px; padding: 3px; font-size: 11px; } /* small, but there: crossover and fibre are picked here */
+  .cablebar { top: calc(100% + 4px); gap: 2px; padding: 3px; font-size: 11px; } /* small, but there: crossover and fibre are picked here */
+  .stage:has(.cablebar:not([hidden])) { padding-bottom: 44px; }
   .cablebar button { padding: 3px 5px; gap: 4px; }
   .console { height: auto; }
 }
@@ -1277,7 +1285,7 @@ button.wb-part.held { background: rgba(43, 227, 255, .14); box-shadow: inset 2px
 }
 
 /* ---------- your computer (pc.js): a desktop with an app for each panel ---------- */
-.pc { grid-column: 2 / -1; grid-row: 1; z-index: 9; display: grid; place-items: center; min-height: 0; padding: 16px; background: rgba(4, 7, 13, .86); }
+.pc { grid-column: 2 / -1; grid-row: 1; z-index: 9; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); /* a definite area, so the monitor fits it instead of pushing it wider */ place-items: center; min-width: 0; min-height: 0; padding: 16px; background: rgba(4, 7, 13, .86); }
 .pc[hidden] { display: none; }
 .pc-monitor { width: min(1120px, 100%); height: min(700px, 100%); display: flex; flex-direction: column; padding: 10px 10px 0; background: #04060b; border: 1px solid #1c2638; border-radius: 12px; box-shadow: 0 24px 60px rgba(0, 0, 0, .7); }
 .pc-screen { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 4px;
@@ -1321,3 +1329,18 @@ button.wb-part.held { background: rgba(43, 227, 255, .14); box-shadow: inset 2px
   .pc-brand { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .pc-ico { transition: none; } }
+
+/* the PC's windows: the shop fills the desktop; top-bar panels (investors, power, places, music,
+   profile) and the terminal list open in the host window, styled as part of it */
+.pc-win.pc-shop { left: 18px; right: 18px; top: 14px; bottom: 14px; width: auto; max-height: none; }
+.pc-shop .pane { padding: 12px 14px 16px; }
+.pc-win-note { margin-left: 10px; font: 400 12px var(--mono); color: var(--ink-dim); }
+.pc-win.pc-host { width: min(600px, calc(100% - 48px)); }
+.pc-win-body > .in-pc { position: static !important; inset: auto !important; width: auto !important; max-width: none !important; max-height: none !important;
+  margin: 0; padding: 0; border: 0; box-shadow: none; background: none; }
+.pc-note { margin: 0 0 10px; color: var(--ink-dim); font-size: 14px; }
+.pc-steps { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.6; }
+@media (max-width: 900px) { .pc-win.pc-shop { left: 0; right: 0; top: 0; bottom: 0; border-radius: 0; } .pc-win-note { display: none; } }
+.pc-task { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; margin: 0; padding: 7px 12px; background: rgba(255, 201, 61, .12); border-top: 1px solid rgba(255, 201, 61, .4); color: #ffe7a3; font-size: 13px; }
+.pc-task[hidden] { display: none; }
+.pc-task i { color: var(--amber); font-size: 16px; }
