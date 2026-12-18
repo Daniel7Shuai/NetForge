@@ -2,9 +2,7 @@ USE netforge;
 
 INSERT INTO game_config (name, value, note) VALUES
  ('start_credits', '300',  'Credits a new player starts with: enough for a home router and cables to get online. After that, money comes from passive income.'),
- ('xp_per_level',  '1000', 'XP needed for each level'),
- ('map_width',     '20',   'Grid width in tiles'),
- ('map_height',    '12',   'Grid height in tiles')
+ ('xp_per_level',  '1000', 'XP needed for each level')
 ON DUPLICATE KEY UPDATE value = VALUES(value);
 
 -- Devices: ports are JSON, slot_kinds says where on the map they fit.

@@ -5,7 +5,11 @@ Top-down network-building game. PHP 8 + MySQL/MariaDB backend, Phaser 3 map, no 
 ## Run locally (XAMPP)
 
 1. Start MySQL from the XAMPP control panel.
-2. Import the database:
+2. Import the database. The quick way is the single file, which holds every table and all the game content (no accounts):
+   ```
+   C:\xampp\mysql\bin\mysql.exe -u root < database/netforge-fixed.sql
+   ```
+   Or run the schema files one by one, in this order (the single file is built from exactly these):
    ```
    C:\xampp\mysql\bin\mysql.exe -u root < database/schema.sql
    C:\xampp\mysql\bin\mysql.exe -u root < database/seed.sql
@@ -34,6 +38,7 @@ Top-down network-building game. PHP 8 + MySQL/MariaDB backend, Phaser 3 map, no 
    C:\xampp\mysql\bin\mysql.exe -u root < database/schema_workplace.sql
    C:\xampp\php\php.exe tools/seed-content.php
    ```
+   Updating a database you already have: run any new schema files, then `C:\xampp\php\php.exe tools/cleanup-legacy.php` once. It brings every save up to date, refunds gear that's no longer in the game (laptops, desktops, office desks, phones, floor IoT) and deletes those old item types.
    Set `app.timezone` in `config/config.php` to your local zone. PHP and MySQL are kept in step from it; if they disagree, attacks never arrive and weekly raids roll over at the wrong hour.
 3. Copy `config/config.example.php` to `config/config.php` and set the DB password if you have one.
 4. Serve the `public/` folder:

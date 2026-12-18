@@ -181,13 +181,10 @@ export function drawIcon(c, item) {
   c.clearRect(0, 0, 16, 16);
   if (item.category === 'cable') return coil(c, CABLE_COLORS[item.code] || C.cyan);
   switch (item.code) {
-    case 'pc': return tower(c, 4, 0);
-    case 'laptop': return laptop(c, 1, 3);
     case 'home_router': return homeRouter(c, 1, 3);
     case 'firewall': return firewall(c, 1, 4);
     case 'switch8': return switchBox(c, 0, 0);
     case 'router': return routerBox(c, 0, 0);
-    case 'desk_kit': c.save(); c.scale(1 / 3, 1 / 3); desk(c, 0, 0); c.restore(); return;
     case 'server_rack': c.save(); c.scale(0.5, 0.5); rackFrame(c, 8, 0); c.restore(); return;
   }
   if (item.sprite === 'gpucard' || (item.category === 'part' && !SPRITES[item.sprite])) return gpuCard(c, 0, 0);

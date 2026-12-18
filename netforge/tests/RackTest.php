@@ -101,7 +101,6 @@ try {
     echo "Modules\n";
     $give('pt_router');
     $give('nm_1fge', 3);
-    $give('wmp300n');
     $r = Rules::place($uid, 'pt_router', 21, 3);
     $rid = $id($r);
     check('a router module needs the right device', str_contains(err(fn () => Racks::installModule($uid, $id($dns1), 'nm_1fge')), 'doesn’t fit'), true);

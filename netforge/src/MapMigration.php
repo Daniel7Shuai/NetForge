@@ -101,24 +101,18 @@ final class MapMigration
         // the gear that earned standing on the floor: only rack gear earns now
         'smartphone' => 2500, 'printer' => 5000, 'tablet' => 9000, 'smart_tv' => 25000, 'ip_phone' => 90000,
         'iot_light' => 1500, 'iot_plug' => 4000, 'iot_thermo' => 20000, 'iot_waste' => 250000, 'iot_env' => 300000,
-        'iot_parking' => 350000, 'iot_street' => 3000000, 'iot_traffic' => 5000000, 'iot_plc' => 60000000];
+        'iot_parking' => 350000, 'iot_street' => 3000000, 'iot_traffic' => 5000000, 'iot_plc' => 60000000,
+        'wpc300n' => 1000];
     /** The garage's old shelf spots => its new ones (the computer desk stands where the shelf was). */
     public const SHELF_MOVES = [[6, 2, 10, 2], [7, 2, 11, 2]];
     /** Where the garage's built-in rack stood, before it moved to the back as the player's own. */
     public const OLD_GARAGE_RACK = [9, 2];
 
     /**
-     * Version 7: every place is a small workshop (workbench and computer) and a big server floor,
-     * and money only comes from gear mounted in racks.
-     *  - laptops, desktops, office desks and the phones and IoT gear that earned on the floor (placed or in
-     *    the inventory) are refunded;
-     *  - the garage's rack moves to the back of the garage as the player's own, gear and all;
-     *  - the office and datacentre racks are gone: what was mounted in them goes back to the inventory
-     *    (a hand-built server stays whole, on the parts shelf); the player's own racks stay;
-     *  - desk workers leave (the role is gone), and their resumes go;
-     *  - each place gets its desk computer, where console cables plug in, and the garage its own rack.
+     * Gear that isn't in the game any more, refunded at its old shop price: placed ones go back to the
+     * inventory first (with their cables), then everything is paid for and taken away. Returns the credits.
      */
-    private static function migrate7(int $userId): void
+    public static function refundLegacy(int $userId): int
     {
         $refund = 0;
         $codes = array_keys(self::REFUNDS);
@@ -135,6 +129,27 @@ final class MapMigration
             $refund += self::REFUNDS[$i['item_code']] * (int) $i['quantity'];
             Db::exec('DELETE FROM inventory WHERE user_id = ? AND item_code = ?', [$userId, $i['item_code']]);
         }
+        Db::exec("DELETE FROM user_wishlist WHERE user_id = ? AND item_code IN ($in)", [$userId, ...$codes]);
+        if ($refund > 0) {
+            Db::exec('UPDATE users SET credits = credits + ? WHERE id = ?', [$refund, $userId]);
+        }
+        return $refund;
+    }
+
+    /**
+     * Version 7: every place is a small workshop (workbench and computer) and a big server floor,
+     * and money only comes from gear mounted in racks.
+     *  - laptops, desktops, office desks and the phones and IoT gear that earned on the floor (placed or in
+     *    the inventory) are refunded;
+     *  - the garage's rack moves to the back of the garage as the player's own, gear and all;
+     *  - the office and datacentre racks are gone: what was mounted in them goes back to the inventory
+     *    (a hand-built server stays whole, on the parts shelf); the player's own racks stay;
+     *  - desk workers leave (the role is gone), and their resumes go;
+     *  - each place gets its desk computer, where console cables plug in, and the garage its own rack.
+     */
+    private static function migrate7(int $userId): void
+    {
+        $refund = self::refundLegacy($userId);
         // the garage's rack moved to the back of the garage, as the player's own: its gear moves with it
         $at = Layout::location('garage')['starterRack'];
         $near = [$userId, $at['x'], $at['y'] - 1, $at['y'] + 1];
@@ -174,9 +189,6 @@ final class MapMigration
         Starter::placeFixtures($userId, 'garage');
         foreach (Db::all('SELECT location FROM user_locations WHERE user_id = ?', [$userId]) as $l) {
             Starter::placeFixtures($userId, $l['location']);
-        }
-        if ($refund > 0) {
-            Db::exec('UPDATE users SET credits = credits + ? WHERE id = ?', [$refund, $userId]);
         }
         $said = [];
         if ($refund > 0) {

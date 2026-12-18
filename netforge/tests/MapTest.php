@@ -98,20 +98,14 @@ try {
     Db::exec('INSERT INTO user_locations (user_id, location) VALUES (?, "datacentre")', [$uid]);
     $isp = $dev('isp_box', 'garage', 10, 1);
     Db::exec('UPDATE devices SET fixed = 1 WHERE id = ?', [$isp]);
-    $laptop = $dev('laptop', 'garage', 14, 8);
-    Db::exec('INSERT INTO cables (user_id, cable_code, a_device_id, a_port, b_device_id, b_port, status) VALUES (?, "copper", ?, "LAN", ?, "Eth0", "up")', [$uid, $isp, $laptop]);
-    Db::exec('INSERT INTO inventory (user_id, item_code, quantity) VALUES (?, "pc", 1)', [$uid]);
     $router = $dev('home_router', 'garage', 6, 2);          // on the old garage shelf
     $old = $dev('server', 'datacentre', 3, 3, 1);            // in an old built-in rack
     $garageSw = $dev('switch8', 'garage', 9, 2, 5);          // in the garage's old rack, which moves to the back
     Db::exec('INSERT INTO user_furniture (user_id, item_code, location, tile_x, tile_y) VALUES (?, "server_rack", "datacentre", 20, 12)', [$uid]);
     $mine = $dev('server', 'datacentre', 20, 12, 1);         // in a rack the student bought: stays
     $bench = $dev('ap_pt', 'datacentre', 2, 2);              // where the datacentre's workbench is now
-    Db::exec('INSERT INTO staff (user_id, name, role, level, salary_pct, location, resume) VALUES (?, "T earner", "earner", 1, 50, "datacentre", "{}"), (?, "T admin", "admin", 1, 50, "datacentre", "{}")', [$uid, $uid]);
+    Db::exec('INSERT INTO staff (user_id, name, role, level, salary_pct, location, resume) VALUES (?, "T admin", "admin", 1, 50, "datacentre", "{}")', [$uid]);
     MapMigration::run($uid);
-    check('the laptop is gone', $there($laptop), false);
-    check('its cable came back', $qty('copper'), 1);
-    check('laptop and PC refunded', [$qty('laptop'), $qty('pc'), (int) Db::one('SELECT credits FROM users WHERE id = ?', [$uid])['credits']], [0, 0, 1000 + 3000 + 250000]);
     $r = Db::one('SELECT tile_x, tile_y FROM devices WHERE id = ?', [$router]);
     check('the router moved along with the garage shelf', [(int) $r['tile_x'], (int) $r['tile_y']], [10, 2]);
     check('the server in the old built-in rack went back', [$there($old), $qty('server')], [false, 1]);
@@ -119,7 +113,7 @@ try {
     check('the garage rack’s switch moved with the rack', [(int) $g['tile_x'], (int) $g['tile_y'], (int) $g['rack_u']], [9, 9, 5]);
     check('the server in the student’s own rack stayed', $there($mine), true);
     check('gear on the new workbench went back', [$there($bench), $qty('ap_pt')], [false, 1]);
-    check('the desk worker left, the admin stayed', array_column(Db::all('SELECT role FROM staff WHERE user_id = ?', [$uid]), 'role'), ['admin']);
+    check('the admin stays on', array_column(Db::all('SELECT role FROM staff WHERE user_id = ?', [$uid]), 'role'), ['admin']);
     check('a desk computer in the garage and the datacentre', array_column(Db::all('SELECT location FROM devices WHERE user_id = ? AND item_code = "desk_pc" ORDER BY location', [$uid]), 'location'), ['datacentre', 'garage']);
     check('the garage has its own rack', Db::one('SELECT tile_x, tile_y FROM user_furniture WHERE user_id = ? AND location = "garage"', [$uid]), ['tile_x' => 9, 'tile_y' => 9]);
     $u = Db::one('SELECT pos_x, pos_y FROM users WHERE id = ?', [$uid]);

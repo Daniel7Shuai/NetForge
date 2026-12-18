@@ -84,10 +84,10 @@ try {
     check('a refused upgrade costs nothing', (int) Db::one('SELECT credits FROM users WHERE id = ?', [$uid])['credits'], 100000000 - 25000);
 
     echo "Heat\n";
-    for ($i = 0; $i < 30; $i++) {
-        $dev('pc', 1 + $i % 20, 10 + intdiv($i, 20), "PC-$i"); // 30 old desktops on the floor, 7.5 kW, none online
+    for ($i = 0; $i < 17; $i++) {
+        $dev('server', 1 + $i % 20, 10 + intdiv($i, 20), "PC-$i"); // 17 web servers standing on the floor, 7.65 kW, none online
     }
-    check('30 desktops and the server (7.95 kW) heat the office past 35°C', $here()['temp'] > 35, true);
+    check('17 floor servers and the racked one (8.1 kW) heat the office past 35°C', $here()['temp'] > 35, true);
     check('so the server earns less', round($sum()['gross'], 2), round($srvRate * $here()['factor'], 2));
     $dev('crac', 25, 12, 'CRAC-T');
     check('a CRAC unit cools it below 30°C', $here()['temp'] < 30, true);

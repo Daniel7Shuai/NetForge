@@ -17,10 +17,22 @@ ON DUPLICATE KEY UPDATE name = VALUES(name), category = VALUES(category), sprite
   slot_kinds = VALUES(slot_kinds), ports = VALUES(ports), description = VALUES(description), shop_group = VALUES(shop_group);
 UPDATE item_types SET income_per_sec = 0, power_w = 0 WHERE code = 'desk_pc';
 
-/* ---------- no more laptops, desktops, office desks or desktop Wi-Fi cards for sale ---------- */
-DELETE FROM shop_items WHERE item_code IN ('laptop', 'pc', 'work_laptop', 'desk_kit', 'wmp300n'); -- the Wi-Fi card only fitted desktops
--- nor the phones, printers, TVs and IoT gear that earned standing on the floor: only rack gear earns now
-DELETE FROM shop_items WHERE item_code IN ('smartphone', 'printer', 'tablet', 'smart_tv', 'ip_phone', 'iot_light', 'iot_plug', 'iot_thermo', 'iot_waste', 'iot_env', 'iot_parking', 'iot_street', 'iot_traffic', 'iot_plc');
+/* ---------- legacy gear: laptops, desktops, office desks, their Wi-Fi cards, and the phones, printers, ----------
+   TVs and IoT gear that earned standing on the floor. Only rack gear earns now. They leave the shop here,
+   and their item types go once nobody holds any: on a fresh install straight away, on an existing one after
+   tools/cleanup-legacy.php has refunded the players (it runs the same delete). */
+DELETE FROM shop_items WHERE item_code IN ('laptop', 'pc', 'work_laptop', 'desk_kit', 'wmp300n', 'wpc300n', 'smartphone', 'printer', 'tablet', 'smart_tv', 'ip_phone', 'iot_light', 'iot_plug', 'iot_thermo', 'iot_waste', 'iot_env', 'iot_parking', 'iot_street', 'iot_traffic', 'iot_plc');
+DELETE FROM user_wishlist WHERE item_code IN ('laptop', 'pc', 'work_laptop', 'desk_kit', 'wmp300n', 'wpc300n', 'smartphone', 'printer', 'tablet', 'smart_tv', 'ip_phone', 'iot_light', 'iot_plug', 'iot_thermo', 'iot_waste', 'iot_env', 'iot_parking', 'iot_street', 'iot_traffic', 'iot_plc');
+DELETE t FROM item_types t WHERE t.code IN ('laptop', 'pc', 'work_laptop', 'desk_kit', 'wmp300n', 'wpc300n', 'smartphone', 'printer', 'tablet', 'smart_tv', 'ip_phone', 'iot_light', 'iot_plug', 'iot_thermo', 'iot_waste', 'iot_env', 'iot_parking', 'iot_street', 'iot_traffic', 'iot_plc')
+  AND NOT EXISTS (SELECT 1 FROM devices d WHERE d.item_code = t.code)
+  AND NOT EXISTS (SELECT 1 FROM inventory i WHERE i.item_code = t.code);
+
+/* ---------- no more desk workers; and map size lives in layout.json ---------- */
+DELETE FROM staff WHERE role = 'earner';
+DELETE FROM staff_candidates WHERE role = 'earner';
+ALTER TABLE staff MODIFY role ENUM('security','technician','admin') NOT NULL;
+ALTER TABLE staff_candidates MODIFY role ENUM('security','technician','admin') NOT NULL;
+DELETE FROM game_config WHERE name IN ('map_width', 'map_height');
 
 /* ---------- racks: cheap, from the start, and they go on any open floor ---------- */
 UPDATE shop_items SET price = 25000, unlock_level = 1 WHERE item_code = 'server_rack';

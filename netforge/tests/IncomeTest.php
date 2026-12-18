@@ -80,10 +80,10 @@ try {
     echo "Phones and Wi-Fi\n";
     Db::exec('DELETE FROM cables WHERE user_id = ?', [$uid]);
     Db::exec('DELETE FROM devices WHERE user_id = ? AND id <> ?', [$uid, $isp]);
-    $phone = $dev('smartphone');
+    $phone = $dev('iot_camera');
     $ap = $dev('ap_pt');
     $link($isp, $ap);
-    check('a phone on Wi-Fi earns nothing now', $rate(), 0.0);
+    check('a camera on Wi-Fi earns nothing', $rate(), 0.0);
     $srv = $dev('server', 1, true);
     $link($isp, $srv);
     check('a racked server next to it does', $rate(), (float) $server);
@@ -93,11 +93,11 @@ try {
 
     echo "Standing on the floor\n";
     Db::exec('UPDATE users SET location = "garage" WHERE id = ?', [$uid]);
-    Db::exec('INSERT INTO inventory (user_id, item_code, quantity) VALUES (?, "iot_light", 2)', [$uid]);
+    Db::exec('INSERT INTO inventory (user_id, item_code, quantity) VALUES (?, "iot_camera", 2)', [$uid]);
     $err = function (callable $fn): string { try { $fn(); return 'no error'; } catch (\NetForge\GameError $e) { return $e->getMessage(); } };
-    check('a smart light can stand on open floor', str_starts_with(\NetForge\Rules::place($uid, 'iot_light', 8, 8), 'LGT'), true);
-    check('but not on a wall', str_starts_with($err(fn () => \NetForge\Rules::place($uid, 'iot_light', 8, 0)), 'It goes on any open bit of floor'), true);
-    check('nor on top of another device', str_contains($err(fn () => \NetForge\Rules::place($uid, 'iot_light', 8, 8)), 'already there'), true);
+    check('a camera can stand on open floor', str_starts_with(\NetForge\Rules::place($uid, 'iot_camera', 8, 8), 'CAM'), true);
+    check('but not on a wall', str_starts_with($err(fn () => \NetForge\Rules::place($uid, 'iot_camera', 8, 0)), 'It goes on any open bit of floor'), true);
+    check('nor on top of another device', str_contains($err(fn () => \NetForge\Rules::place($uid, 'iot_camera', 8, 8)), 'already there'), true);
 
     echo "Money in messages\n";
     check('thousands', Money::short(4000), '4k');
