@@ -175,18 +175,19 @@
       },
       {
         "goal": "online",
-        "task": "Pick the crossover cable, click a free switch port, then “find it on the map” and click your router (a LAN port) or the ISP box.",
+        "task": "Pick the crossover cable, click a free switch port, then “find it on the map” and click the ISP box (or a LAN port on your router).",
         "glow": "#rackview [data-act='to-map'], #rackview [data-cable-kind='crossover']:not(.on)",
         "say": [
           ["teacher", "Last one: the switch needs a way out to the internet."],
-          ["teacher", "A router’s LAN ports are switch-style too, and like joins like with a crossover cable. Run it from a free switch port to a LAN port on your router."]
+          ["teacher", "The ISP box’s LAN port is switch-style too, and like joins like with a crossover cable. Run it from a free switch port to the ISP box on the wall."]
         ]
       }
     ],
     "done": [
       ["teacher", "You’re hosting! Real customers, on a server you built yourself."],
       ["teacher", "Next, build a second one: the New server bundle has the parts. Then better CPUs, more memory, faster drives, and one day GPUs."],
-      ["teacher", "Watch what each server is short of. The Servers tab tells you which part would fit more customers."]
+      ["teacher", "Watch what each server is short of. The Servers tab tells you which part would fit more customers."],
+      ["teacher", "And when you can, put a home router between the ISP box and your switch: everything behind it earns 25% more."]
     ]
   },
   "moments": {
@@ -257,8 +258,8 @@
       ["teacher", "Then click the device (or your computer) and choose Open terminal. Give it a hostname, a secret, an IP address, and save it. A configured device boosts 25% more."]
     ],
     "furniture": [
-      ["teacher", "Running out of spots? Buy furniture in the shop. A desk adds a spot for a PC, a server rack adds a slot for rack gear."],
-      ["teacher", "Click it in your inventory, then an open bit of floor. Use the remove tool to pick it up again."]
+      ["teacher", "Rack full? Buy another server rack in the shop, under Furniture. It goes on any empty bit of floor."],
+      ["teacher", "Click it in your inventory, then the floor. Use the remove tool to pick an empty rack up again."]
     ],
     "wifi": [
       ["teacher", "That one connects over Wi-Fi, so there's no cable to run. It needs an access point online in the same room: a wireless router, an AP-PT, or a lightweight AP with its controller."],

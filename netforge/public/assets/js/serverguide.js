@@ -7,6 +7,7 @@
 // starts it any time. The lines live in data/tutorial.json, "serverGuide".
 import { api } from './api.js';
 import { loadStory, fill } from './story.js';
+import { ROWS } from './game/layout.js';
 
 const BUNDLE = 'bundle_start';
 
@@ -112,7 +113,8 @@ export async function mountServerGuide(store) {
     if (talking || s.workshopOpen || s.pcOpen || s.rackView || said === at) return;
     said = at;
     talking = true;
-    const res = await store.talk(step.say, {}, { skipLabel: 'Stop the guide', task: step.task, waitUntil: () => !active || idx !== at || stepDone(at) });
+    const top = !!r && r.y >= ROWS / 2;
+    const res = await store.talk(step.say, {}, { skipLabel: 'Stop the guide', task: step.task, top, waitUntil: () => !active || idx !== at || stepDone(at) });
     talking = false;
     if (res === 'skipped') { stop(); return; }
     tick();

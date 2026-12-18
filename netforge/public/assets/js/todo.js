@@ -12,7 +12,7 @@ function serverSteps(s) {
   const b = [...all].sort((x, y) => score(y) - score(x))[0];
   const mounted = s.devices.filter((d) => d.rackU != null);
   return [
-    { done: !!b || s.inventory.some((i) => i.partKind === 'chassis' && i.quantity > 0), text: 'Buy the parts for a server', how: 'Shop (B), Bundles. The Starter server bundle has everything.', group: 'bundles' },
+    { done: !!b || s.inventory.some((i) => i.partKind === 'chassis' && i.quantity > 0), text: 'Buy the parts for a server', how: 'Shop on your computer (B), Bundles. The Starter server bundle has everything.', group: 'bundles' },
     { done: !!b && !b.missing.length, text: 'Build it on the workbench', how: b ? `Workshop (N). It still needs ${b.missing.join(', ')}.` : 'Workshop (N): the case first, then the board, CPU, memory and a drive.' },
     { done: !!b?.os, text: 'Install an operating system', how: 'Workshop (N), Install OS. Anvil Linux is free.' },
     { done: !!b?.app, text: 'Pick what it hosts', how: 'Workshop (N), Servers. Web hosting suits a small one.' },
@@ -20,7 +20,7 @@ function serverSteps(s) {
     { done: mounted.some((d) => d.sprite === 'switch1u'), text: 'Mount a switch', how: 'Near the top of the rack. Every server plugs into it.' },
     { done: !!b?.deviceId, text: 'Mount your server', how: 'Click the rack and pick it under “Servers you built”.' },
     { done: !!b?.power, text: 'Plug in its power', how: 'Right-click the rack, Rear view. Power cable from PWR to a PDU outlet.' },
-    { done: !!b?.network, text: 'Get it online', how: 'Copper from Eth0 to the switch, then a crossover from the switch to a LAN port on your router.' },
+    { done: !!b?.network, text: 'Get it online', how: 'Copper from Eth0 to the switch, then a crossover from the switch to the ISP box (or a LAN port on your router).' },
   ];
 }
 const score = (b) => (b.missing.length ? 0 : 1) + !!b.os + !!b.app + !!b.deviceId + !!b.power + !!b.network;

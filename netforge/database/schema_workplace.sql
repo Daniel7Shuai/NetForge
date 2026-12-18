@@ -28,6 +28,8 @@ UPDATE item_types SET description = 'An empty 12U rack cabinet. Place it on any 
 -- the rack bundle (rack, PDU, rack switch and cables) comes down with it, still cheaper than its parts (32.7k)
 UPDATE shop_items SET price = 30000, unlock_level = 1 WHERE item_code = 'bundle_rack' AND seller IS NULL;
 
+UPDATE badges SET description = 'Install an operating system on a server you built.', icon = 'ti-disc' WHERE code = 'first_boot';
+
 /* ---------- the start: enough for the Starter server bundle ---------- */
 UPDATE game_config SET value = '10000', note = 'Credits a new player starts with: enough for the Starter server bundle. After that, money comes from servers in racks.' WHERE name = 'start_credits';
 
@@ -39,5 +41,8 @@ UPDATE objectives SET sort_order = 12 WHERE goal LIKE '%"step":"os"%';
 UPDATE objectives SET sort_order = 13 WHERE goal LIKE '%"step":"app"%';
 UPDATE objectives SET sort_order = 14 WHERE goal LIKE '%"step":"online"%';
 UPDATE objectives SET sort_order = 20, title = 'Buy a home router and put it on the shelf' WHERE goal LIKE '%"type":"place","item":"home_router"%';
-UPDATE objectives SET sort_order = 21, title = 'Link the ISP box to the router’s WAN port' WHERE goal LIKE '%"a":"isp_box","b":"home_router"%';
+UPDATE objectives SET sort_order = 21, title = 'Unplug your rack switch from the ISP box, then cable the ISP box to the router’s WAN port' WHERE goal LIKE '%"a":"isp_box","b":"home_router"%';
+INSERT INTO objectives (sort_order, title, goal)
+  SELECT 22, 'Crossover from a router LAN port to your rack switch, so your server is back online', '{"type":"link","a":"home_router","b":"switch_mini","cable":"crossover"}'
+  FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM objectives WHERE goal LIKE '%"a":"home_router","b":"switch_mini"%');
 UPDATE objectives SET sort_order = 30, title = 'Open Learn on your computer and finish your first lesson' WHERE goal LIKE '%"type":"level"%';

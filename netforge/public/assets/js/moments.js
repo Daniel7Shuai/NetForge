@@ -110,7 +110,7 @@ export async function mountMoments(store) {
     // GPUs and furniture, explained the first time they're for sale
     const open = (g) => s.shop.some((r) => r.group === g && !r.locked);
     if (open('gpu') && !seen.has('gpu')) return tip('gpu', 'gpu', {}, () => showShop('gpu'));
-    if (open('furniture') && !seen.has('furniture')) return tip('furniture');
+    if (open('furniture') && !seen.has('furniture') && (s.workshop?.builds || []).some((b) => b.power && b.network)) return tip('furniture');
 
     // the desk computer's terminal, explained the first time they own a router or switch with a console
     const consoled = s.devices.some((d) => d.cli);

@@ -34,11 +34,11 @@ export function portraitEl(c, scale = 5) {
  * task + waitUntil: the last line stays up showing the task until waitUntil() is true, then
  * resolves 'done' by itself (Skip still resolves 'skipped').
  */
-export function playDialogue(story, lines, { player = 'you', skipLabel = 'Skip', choices = null, host: into = null, task = null, waitUntil = null } = {}) {
+export function playDialogue(story, lines, { player = 'you', skipLabel = 'Skip', choices = null, host: into = null, task = null, waitUntil = null, top = false } = {}) {
   return new Promise((resolve) => {
     const host = into || document.querySelector('.stage'); // a cutscene passes its own stage
     const root = document.createElement('div');
-    root.className = 'dlg';
+    root.className = top ? 'dlg top' : 'dlg';
     root.innerHTML = `<div class="dlg-shade"></div><div class="dlg-cast"></div>
       <div class="dlg-box" role="dialog" aria-label="Dialogue">
         <div class="dlg-name"><b></b><small></small></div>
@@ -120,6 +120,7 @@ export function playDialogue(story, lines, { player = 'you', skipLabel = 'Skip',
       t.className = 'dlg-task';
       t.innerHTML = `<i class="ti ti-hand-finger" aria-hidden="true"></i><span>${esc(fill(story, task || '', player))}</span>`;
       textEl.after(t);
+      clearInterval(poll);
       const hint = document.createElement('span');
       hint.className = 'dlg-wait';
       hint.textContent = 'Do it to carry on';
@@ -159,6 +160,7 @@ export function playDialogue(story, lines, { player = 'you', skipLabel = 'Skip',
     root.querySelector('.dlg-shade').addEventListener('click', next);
     root.querySelector('.dlg-skip').addEventListener('click', () => close('skipped'));
     show(0);
+    if (waitUntil && !waiting) poll = setInterval(() => { if (!waiting && waitUntil()) close('done'); }, 300);
     nextBtn.focus({ preventScroll: true });
     // on a small screen the map (and so this box) can be scrolled away: bring it into view
     const at = box.getBoundingClientRect();

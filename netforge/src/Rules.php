@@ -532,10 +532,16 @@ final class Rules
      */
     public static function checkObjective(int $userId): ?array
     {
-        $o = self::currentObjective($userId);
-        if ($o === null || !self::goalMet($userId, $o['goal'])) {
-            return null;
+        $done = null;
+        while (($o = self::currentObjective($userId)) !== null && self::goalMet($userId, $o['goal'])) {
+            self::finishObjective($userId, $o);
+            $done = $o;
         }
+        return $done;
+    }
+
+    private static function finishObjective(int $userId, array $o): void
+    {
         Db::transaction(function () use ($userId, $o): void {
             Db::exec('INSERT IGNORE INTO progress (user_id, objective_id) VALUES (?, ?)', [$userId, $o['id']]);
             Db::exec('UPDATE users SET credits = credits + ? WHERE id = ?', [$o['reward']['credits'], $userId]);
@@ -546,7 +552,6 @@ final class Rules
             ]);
             self::log($userId, 'ok', sprintf('Objective done: %s.%s', $o['title'], $gains ? ' ' . implode(', ', $gains) . '.' : ''));
         });
-        return $o;
     }
 
     private static function goalMet(int $userId, array $goal): bool

@@ -1328,7 +1328,8 @@ button.wb-part.held { background: rgba(43, 227, 255, .14); box-shadow: inset 2px
 
 /* the PC's windows: the shop fills the desktop; top-bar panels (investors, power, places, music,
    profile) and the terminal list open in the host window, styled as part of it */
-.pc-win.pc-shop { left: 18px; right: 18px; top: 14px; bottom: 14px; width: auto; max-height: none; }
+.pc-win.pc-shop { left: 18px; right: 18px; top: 14px; bottom: 60px; width: auto; max-height: none; }
+.pc-screen:has(.pc-task:not([hidden])) .pc-win.pc-shop { bottom: 96px; }
 .pc-shop .pane { padding: 12px 14px 16px; }
 .pc-win-note { margin-left: 10px; font: 400 12px var(--mono); color: var(--ink-dim); }
 .pc-win.pc-host { width: min(600px, calc(100% - 48px)); }
@@ -1340,3 +1341,8 @@ button.wb-part.held { background: rgba(43, 227, 255, .14); box-shadow: inset 2px
 .pc-task { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; margin: 0; padding: 7px 12px; background: rgba(255, 201, 61, .12); border-top: 1px solid rgba(255, 201, 61, .4); color: #ffe7a3; font-size: 13px; }
 .pc-task[hidden] { display: none; }
 .pc-task i { color: var(--amber); font-size: 16px; }
+.dlg.top .dlg-shade, .dlg.top .dlg-cast { display: none; }
+.dlg.top .dlg-box { top: 14px; bottom: auto; }
+.dlg.top .dlg-box.has-left .dlg-text, .dlg.top .dlg-box.has-left .dlg-actions { padding-left: 0; }
+.dlg.top .dlg-box.has-left .dlg-task { margin-left: 0; }
+.dlg.top .dlg-name { left: 16px; }
