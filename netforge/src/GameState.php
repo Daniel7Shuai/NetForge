@@ -74,6 +74,7 @@ final class GameState
 
         $income = \NetForge\Progress\Income::summary($userId);
         $built = Servers::racked($userId);
+        $unplugged = Racks::unplugged($userId);
         $devices = array_map(fn ($r) => [
             'id'        => (int) $r['id'],
             'item_code' => $r['item_code'],
@@ -88,7 +89,7 @@ final class GameState
             'tier'      => (int) $r['tier'],
             'earning'   => $income['byDevice'][(int) $r['id']] ?? 0, // credits per second, now (0 if offline)
             'build'     => $built[(int) $r['id']]['build'] ?? null, // a server built by hand: its id in workshop.builds
-            'plugged'   => $built[(int) $r['id']]['plugged'] ?? true, // its power cable is in
+            'plugged'   => $built[(int) $r['id']]['plugged'] ?? !isset($unplugged[(int) $r['id']]), // its power cable is in
             'rate'      => $built[(int) $r['id']]['rate'] ?? (int) round((int) $r['income_per_sec'] * Rules::tierIncome((int) $r['tier']) * (1 + (int) $r['gpu_boost'] / 100)), // per second when online
             'netBoost'  => (int) round(\NetForge\Progress\Income::networkBoost($r)), // % boost to end devices behind it (network gear)
             'radio'     => $r['radio'],      // ap, lap, wlc, client (Wi-Fi only) or none

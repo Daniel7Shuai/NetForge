@@ -70,10 +70,12 @@ CREATE TABLE IF NOT EXISTS streak_rewards (
   CONSTRAINT fk_streak_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-/* ---------- servers have two network ports (and the factory-built ones a management port), like real ones.
-   Existing cables are all on Eth0 and keep working. ---------- */
-UPDATE item_types SET ports = '[{"name":"Eth0","kind":"copper","role":"mdi"},{"name":"Eth1","kind":"copper","role":"mdi"},{"name":"Mgmt","kind":"copper","role":"mdi"}]' WHERE code IN ('server', 'srv_dhcp', 'srv_dns', 'srv_email', 'srv_file', 'srv_db');
-UPDATE item_types SET ports = '[{"name":"Eth0","kind":"copper","role":"mdi"},{"name":"Eth1","kind":"copper","role":"mdi"},{"name":"Mgmt","kind":"copper","role":"mdi"}]' WHERE code = 'nas';
+/* ---------- servers have two network ports (and the factory-built ones a management port), like real ones,
+   and a power inlet (C14) that needs a power cable to the rack's PDU before the server runs (src/Racks.php).
+   Existing cables are all on Eth0 and keep working; existing servers get plugged in by MapMigration version 8. ---------- */
+UPDATE item_types SET ports = '[{"name":"Eth0","kind":"copper","role":"mdi"},{"name":"Eth1","kind":"copper","role":"mdi"},{"name":"Mgmt","kind":"copper","role":"mdi"},{"name":"PWR","kind":"power","role":"inlet"}]' WHERE code IN ('server', 'srv_dhcp', 'srv_dns', 'srv_email', 'srv_file', 'srv_db', 'nas');
+UPDATE item_types SET ports = '[{"name":"Fc0","kind":"fiber"},{"name":"Fc1","kind":"fiber"},{"name":"PWR","kind":"power","role":"inlet"}]' WHERE code = 'san';
+UPDATE item_types SET ports = '[{"name":"Eth0","kind":"copper","role":"mdi"},{"name":"Gi0/0","kind":"fiber"},{"name":"PWR","kind":"power","role":"inlet"}]' WHERE code IN ('gpu_rig_budget', 'gpu_rig_std', 'gpu_rig_pro');
 UPDATE item_types SET ports = '[{"name":"Eth0","kind":"copper","role":"mdi"},{"name":"Eth1","kind":"copper","role":"mdi"},{"name":"PWR","kind":"power","role":"inlet"}]' WHERE code = 'chassis_1u';
 UPDATE item_types SET ports = '[{"name":"Eth0","kind":"copper","role":"mdi"},{"name":"Eth1","kind":"copper","role":"mdi"},{"name":"Gi0","kind":"fiber"},{"name":"PWR","kind":"power","role":"inlet"}]' WHERE code IN ('chassis_2u', 'chassis_4u');
 UPDATE item_types SET description = REPLACE(description, '4 drive bays', '2 network ports, 4 drive bays') WHERE code = 'chassis_1u' AND description NOT LIKE '%network ports%';

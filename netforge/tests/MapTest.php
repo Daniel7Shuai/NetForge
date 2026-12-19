@@ -122,6 +122,14 @@ try {
     $credits = (int) Db::one('SELECT credits FROM users WHERE id = ?', [$uid])['credits'];
     MapMigration::run($uid);
     check('it only runs once', [(int) Db::one('SELECT credits FROM users WHERE id = ?', [$uid])['credits'], (int) Db::one('SELECT COUNT(*) n FROM devices WHERE user_id = ? AND item_code = "desk_pc"', [$uid])['n']], [$credits, 2]);
+    echo "Version 8: servers get a power inlet, and the ones in racks are plugged in\n";
+    Db::exec('UPDATE users SET map_version = 7 WHERE id = ?', [$uid]);
+    $pduIn = $dev('pdu', 'datacentre', 22, 12, 12);
+    $web = $dev('server', 'datacentre', 22, 12, 3);
+    check('before: the server has no power cable', Db::one('SELECT 1 x FROM cables WHERE a_device_id = ? AND cable_code = "power"', [$web]), null);
+    MapMigration::run($uid);
+    check('after: plugged into its rack’s PDU', Db::one('SELECT b_device_id d, a_port ap FROM cables WHERE a_device_id = ? AND cable_code = "power"', [$web]), ['d' => $pduIn, 'ap' => 'PWR']);
+    check('and the player is told', str_contains(implode(' ', array_column(Db::all('SELECT message FROM event_log WHERE user_id = ?', [$uid]), 'message')), 'power inlet'), true);
 } finally {
     Db::exec('DELETE FROM users WHERE id = ?', [$uid]);
 }

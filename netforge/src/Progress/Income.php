@@ -44,6 +44,9 @@ final class Income
                 $devices[$id]['income_per_sec'] = $s['rate'];
             }
         }
+        foreach (\NetForge\Racks::unplugged($userId) as $id => $_) {
+            unset($devices[$id]); // its power cable isn't in
+        }
         // rack gear only runs in a rack with a PDU; a module can give a device Wi-Fi (or make it an AP)
         $powered = \NetForge\Racks::powered($userId);
         foreach ($devices as $id => $d) {

@@ -8,6 +8,7 @@ require __DIR__ . '/../src/bootstrap.php';
 
 use NetForge\Db;
 use NetForge\GameError;
+use NetForge\Gear;
 use NetForge\Progress\Income;
 use NetForge\Racks;
 use NetForge\Rules;
@@ -82,10 +83,14 @@ try {
     };
     $dnsRate = (int) Db::one('SELECT income_per_sec r FROM item_types WHERE code = "srv_dns"')['r'];
     $link($isp, 'LAN', $id($dns1), 'Eth0');
-    check('a server in a rack with a PDU earns', $rate(), (float) $dnsRate);
+    check('a server with no power cable stays off', $rate(), 0.0);
+    $plug = fn () => Db::exec('INSERT INTO cables (user_id, cable_code, a_device_id, a_port, b_device_id, b_port, status) VALUES (?, "power", ?, "PWR", ?, "Out1", "up")', [$uid, $id($dns1), $id($pdu)]);
+    $plug();
+    check('plugged into the PDU, it earns', $rate(), (float) $dnsRate);
     Db::exec('DELETE FROM devices WHERE id = ?', [$id($pdu)]);
     check('without a PDU the rack has no power', $rate(), 0.0);
     $pdu = Db::transaction(fn () => Racks::mount($uid, 'pdu', $rx, $ry));
+    $plug();
 
     echo "Misc gear\n";
     $give('kvm');
@@ -117,6 +122,12 @@ try {
     Racks::removeModule($uid, $rid, 1);
     check('an unplugged one comes out', (int) Db::one('SELECT quantity FROM inventory WHERE user_id = ? AND item_code = "nm_1fge"', [$uid])['quantity'], 2);
 
+    echo "Emptying a rack\n";
+    $dns = $id($dns1);
+    $n = Rules::unplugAll($uid, $dns);
+    check('unplug all pulls every cable', [$n > 0, Db::one('SELECT 1 x FROM cables WHERE a_device_id = ? OR b_device_id = ?', [$dns, $dns])], [true, null]);
+    $rackId = (int) Db::one('SELECT id FROM user_furniture WHERE user_id = ? AND location = "office" AND tile_x = ? AND tile_y = ?', [$uid, $rx, $ry])['id'];
+    check('a rack with gear in it stays put', str_contains(err(fn () => Gear::pickUpFurniture($uid, $rackId)), 'Empty the rack first'), true);
 } finally {
     Db::exec('DELETE FROM users WHERE id = ?', [$uid]);
 }

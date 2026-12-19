@@ -543,6 +543,11 @@ export class MapScene extends Phaser.Scene {
     if (rack) {
       const item = this.store.placingItem();
       if (p.rightButtonDown()) { this.store.rackMenu?.(rack, p.event); return; }
+      if (!item && this.store.state.tool === 'remove') { // the trash tool picks up an empty rack
+        const f = layout.USER_FURNITURE.find((x) => x.type === 'rack' && x.x === rack.x && x.y === rack.y);
+        if (f) this.store.pickUpFurniture(f.id);
+        return;
+      }
       if (item && !item.slotKinds.includes('rack')) { this.store.tileClicked(tile, null); return; }
       this.store.openRack?.(rack, item ? { mount: item.code } : { face: this.store.state.cableDraft ? 'rear' : 'front' });
       return;

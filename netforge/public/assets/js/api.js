@@ -20,6 +20,7 @@ export const api = {
   move: (deviceId, tile) => call('move.php', { method: 'POST', body: JSON.stringify({ device: deviceId, x: tile.x, y: tile.y }) }),
   connect: (cable, a, b) => call('connect.php', { method: 'POST', body: JSON.stringify({ cable, a, b }) }),
   unplug: (cableId) => call('unplug.php', { method: 'POST', body: JSON.stringify({ cable: cableId }) }),
+  unplugAll: (deviceId) => call('unplug.php', { method: 'POST', body: JSON.stringify({ device: deviceId }) }),
   pickUp: (deviceId) => call('pickup.php', { method: 'POST', body: JSON.stringify({ device: deviceId }) }),
   story: () => call('story.php'),
   tutorial: (action, step) => call('story.php', { method: 'POST', body: JSON.stringify({ action, step }) }),

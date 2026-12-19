@@ -36,6 +36,7 @@ $dev = function (string $code, int $tier = 1, bool $racked = false) use ($uid, &
     $id = (int) Db::pdo()->lastInsertId();
     if ($racked) { // a PDU in the same rack, so it has power
         Db::exec('INSERT INTO devices (user_id, item_code, label, location, tile_x, tile_y, fixed, rack_u) VALUES (?, "pdu", ?, "garage", ?, 0, 0, 12)', [$uid, 'pdu-' . $n, $n]);
+        Db::exec('INSERT INTO cables (user_id, cable_code, a_device_id, a_port, b_device_id, b_port, status) VALUES (?, "power", ?, "PWR", ?, "Out1", "up")', [$uid, $id, (int) Db::pdo()->lastInsertId()]);
     }
     return $id;
 };
@@ -57,7 +58,7 @@ try {
     check('the same server standing on the floor earns nothing', $rate(), 0.0);
     Db::exec('UPDATE devices SET rack_u = 1 WHERE id = ?', [$srv]);
 
-    Db::exec('DELETE FROM cables WHERE user_id = ?', [$uid]);
+    Db::exec('DELETE FROM cables WHERE user_id = ? AND cable_code <> "power"', [$uid]);
     $router = $dev('home_router');
     $link($isp, $router);
     check('a router on its own earns nothing', $rate(), 0.0);
@@ -69,7 +70,7 @@ try {
     Db::exec('UPDATE devices SET tier = 1 WHERE id = ?', [$router]);
 
     // ISP -> router -> switch -> server: boosts multiply
-    Db::exec('DELETE FROM cables WHERE user_id = ?', [$uid]);
+    Db::exec('DELETE FROM cables WHERE user_id = ? AND cable_code <> "power"', [$uid]);
     $switch = $dev('switch8');
     $link($isp, $router);
     $link($router, $switch);
@@ -78,7 +79,7 @@ try {
     check('only the server shows coins', array_keys(Income::summary($uid)['byDevice']), [$srv]);
 
     echo "Phones and Wi-Fi\n";
-    Db::exec('DELETE FROM cables WHERE user_id = ?', [$uid]);
+    Db::exec('DELETE FROM cables WHERE user_id = ? AND cable_code <> "power"', [$uid]);
     Db::exec('DELETE FROM devices WHERE user_id = ? AND id <> ?', [$uid, $isp]);
     $phone = $dev('iot_camera');
     $ap = $dev('ap_pt');

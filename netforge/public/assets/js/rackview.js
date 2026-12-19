@@ -87,6 +87,7 @@ export function mountRackView(store) {
       if (d) store.shift(d.id, d.rackU + (b.dataset.act === 'up' ? 1 : -1));
       return;
     }
+    if (b.dataset.act === 'unplugall') { store.unplugAll(v.sel); return; }
     if (b.dataset.act === 'takeout') { store.pickUp(v.sel).then(() => { if (!s.devices.some((d) => d.id === v.sel)) setView({ sel: null }); }); return; }
     if (b.dataset.act === 'move') { store.startMove(v.sel); store.closeRack(); return; }
     if (b.dataset.u) { store.mountAt(Number(b.dataset.u)); return; }
@@ -125,7 +126,21 @@ export function mountRackView(store) {
       b.classList.toggle('ghost', ok && u >= hoverU && u < hoverU + size);
     });
   }
-  el.addEventListener('contextmenu', (e) => e.preventDefault());
+  // right-click a device in the rack to take it out (once its cables are unplugged)
+  el.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    const dev = e.target.closest('.rv-dev[data-dev]');
+    if (!dev || store.state.busy) return;
+    const id = Number(dev.dataset.dev);
+    const d = store.state.devices.find((x) => x.id === id);
+    if (!d) return;
+    if (store.portsInUse(id).size) {
+      setView({ sel: id });
+      store.log('warn', `Unplug ${d.label}’s cables first: press Unplug all, then right-click it again.`);
+      return;
+    }
+    store.pickUp(id).then(() => { if (!store.state.devices.some((x) => x.id === id)) setView({ sel: null }); });
+  });
 
   menu.addEventListener('click', (e) => {
     const b = e.target.closest('[data-face]');
@@ -389,9 +404,10 @@ export function mountRackView(store) {
         <button class="rv-btn" data-act="up" ${canUp ? '' : 'aria-disabled="true"'} data-tip="${canUp ? 'Slide it up one U.' : 'No room above it.'}" aria-label="Slide up"><i class="ti ti-arrow-up"></i></button>
         <button class="rv-btn" data-act="down" ${canDown ? '' : 'aria-disabled="true"'} data-tip="${canDown ? 'Slide it down one U.' : 'No room below it.'}" aria-label="Slide down"><i class="ti ti-arrow-down"></i></button>
         ${b ? `<button class="rv-btn up" data-manage="${b.id}" data-tip="Its operating system, what it hosts and what it needs.">Manage</button>` : upBtn}
-        ${d.cli ? `<button class="rv-btn${d.configured ? ' up' : ''}" data-term="${d.id}" data-tip="${d.configured ? 'Configured and saved: it boosts 25% more. Open the terminal to change it.' : 'Configure it from a Work Laptop: a console cable from the laptop’s Console port to Con0, then open the terminal. Configured and saved, it boosts 25% more.'}"><i class="ti ti-terminal-2" aria-hidden="true"></i>Terminal</button>` : ''}
+        ${d.cli ? `<button class="rv-btn${d.configured ? ' up' : ''}" data-term="${d.id}" data-tip="${d.configured ? 'Configured and saved: it boosts 25% more. Open the terminal to change it.' : 'Configure it from your computer: a console cable from the desk computer to Con0, then open the terminal. Configured and saved, it boosts 25% more.'}"><i class="ti ti-terminal-2" aria-hidden="true"></i>Terminal</button>` : ''}
         <button class="rv-btn" data-act="move" data-tip="Move it to another rack or spot. Its cables come along.">Move</button>
-        <button class="rv-btn" data-act="takeout" ${used.size ? 'aria-disabled="true" data-tip="Unplug its cables first."' : `data-tip="${b ? 'Take it out. It stays in one piece, on your parts shelf.' : 'Take it out and put it back in your inventory.'}"`}>Take out</button>
+        ${used.size ? `<button class="rv-btn" data-act="unplugall" data-tip="Pull out all ${used.size} cable${used.size === 1 ? '' : 's'} plugged into it. They go back to your inventory.">Unplug all</button>` : ''}
+        <button class="rv-btn" data-act="takeout" ${used.size ? 'aria-disabled="true" data-tip="Unplug its cables first (Unplug all)."' : `data-tip="${b ? 'Take it out (or right-click it). It stays in one piece, on your parts shelf.' : 'Take it out (or right-click it) and put it back in your inventory.'}"`}>Take out</button>
       </div>
       <div class="picker inline">${ports}${moduleSlot(s, d)}</div></section>`;
   }

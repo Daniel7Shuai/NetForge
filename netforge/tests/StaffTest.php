@@ -54,7 +54,9 @@ $earns = fn (int $id) => round(Income::summary($uid)['byDevice'][$id] ?? 0.0, 2)
 $rack = function (string $loc, int $x, int $y, string $label) use ($uid, $dev): int { // a server in a powered rack
     $id = $dev('server', $loc, $x, $y, $label);
     Db::exec('UPDATE devices SET rack_u = 1 WHERE id = ?', [$id]);
-    Db::exec('UPDATE devices SET rack_u = 12 WHERE id = ?', [$dev('pdu', $loc, $x, $y, "PDU-$label")]);
+    $pdu = $dev('pdu', $loc, $x, $y, "PDU-$label");
+    Db::exec('UPDATE devices SET rack_u = 12 WHERE id = ?', [$pdu]);
+    Db::exec('INSERT INTO cables (user_id, cable_code, a_device_id, a_port, b_device_id, b_port, status) VALUES (?, "power", ?, "PWR", ?, "Out1", "up")', [$uid, $id, $pdu]);
     return $id;
 };
 $pcRate = (int) Db::one('SELECT income_per_sec r FROM item_types WHERE code = "server"')['r'];

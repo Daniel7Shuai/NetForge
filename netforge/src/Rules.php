@@ -146,6 +146,26 @@ final class Rules
         });
     }
 
+    /** Pulls every cable out of a device; they go back to the inventory. Returns how many. */
+    public static function unplugAll(int $userId, int $deviceId): int
+    {
+        return Db::transaction(function () use ($userId, $deviceId): int {
+            $d = Db::one('SELECT label FROM devices WHERE id = ? AND user_id = ?', [$deviceId, $userId]);
+            if ($d === null) {
+                throw new GameError('That device isn’t on your map.');
+            }
+            $cables = Db::all('SELECT id, cable_code FROM cables WHERE user_id = ? AND (a_device_id = ? OR b_device_id = ?) FOR UPDATE', [$userId, $deviceId, $deviceId]);
+            foreach ($cables as $c) {
+                Db::exec('DELETE FROM cables WHERE id = ?', [$c['id']]);
+                self::giveItem($userId, $c['cable_code']);
+            }
+            if ($cables) {
+                self::log($userId, 'info', sprintf('Unplugged %d cable%s from %s. They’re back in your inventory.', count($cables), count($cables) === 1 ? '' : 's', $d['label']));
+            }
+            return count($cables);
+        });
+    }
+
     /** Puts a placed device back in the inventory. It must have no cables attached. */
     public static function pickUp(int $userId, int $deviceId): void
     {

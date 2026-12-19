@@ -56,8 +56,12 @@ final class Gear
             if ($f === null) {
                 throw new GameError('That furniture isn’t yours.');
             }
-            $slot = Layout::furnitureSlot($f['furniture_type'], (int) $f['tile_x'], (int) $f['tile_y']);
-            if ($slot && Db::one('SELECT 1 FROM devices d JOIN item_types t ON t.code = d.item_code
+            if ($f['furniture_type'] === 'rack') {
+                if (Db::one('SELECT 1 FROM devices WHERE user_id = ? AND location = ? AND tile_x = ? AND tile_y = ? AND rack_u IS NOT NULL',
+                        [$userId, $f['location'], $f['tile_x'], $f['tile_y']])) {
+                    throw new GameError('Empty the rack first: open it, unplug each device (Unplug all) and right-click it to take it out.');
+                }
+            } elseif (($slot = Layout::furnitureSlot($f['furniture_type'], (int) $f['tile_x'], (int) $f['tile_y'])) && Db::one('SELECT 1 FROM devices d JOIN item_types t ON t.code = d.item_code
                                    WHERE d.user_id = ? AND d.location = ? AND d.tile_x = ? AND d.tile_y < ? AND d.tile_y + t.height > ?',
                     [$userId, $f['location'], $slot['x'], $slot['y'] + $slot['h'], $slot['y']])) {
                 throw new GameError(sprintf('Pick up the device on the %s first.', strtolower($f['name'])));

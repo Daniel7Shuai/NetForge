@@ -1266,7 +1266,10 @@ button.wb-part.held { background: rgba(43, 227, 255, .14); box-shadow: inset 2px
 .rv-item > .ti { font-size: 20px; width: 24px; text-align: center; color: var(--ink-dim); }
 .rv-item[aria-disabled="true"] { opacity: .55; }
 .sw-power { background: var(--power); }
-.rv-port.k-power i { border-color: var(--power); }
+.rv-port.k-power i { width: 14px; border-color: #3a414c; background: #111418; border-radius: 3px 3px 1px 1px; clip-path: polygon(0 0, 100% 0, 100% 62%, 78% 100%, 22% 100%, 0 62%); } /* a C14 power inlet */
+.rv-port.k-power i::before { content: ""; position: absolute; left: 6px; top: 4px; width: 2px; height: 2px; background: #c9d3de; }
+.rv-port.k-power i::after { left: 3px; right: 3px; top: 1px; height: 2px; background: linear-gradient(90deg, #c9d3de 0 2px, transparent 2px calc(100% - 2px), #c9d3de calc(100% - 2px)); }
+.rv-port.k-power.up i { background: #2a2f37; box-shadow: 0 0 0 1px var(--power), 0 0 5px rgba(255, 201, 61, .5); }
 @media (prefers-reduced-motion: reduce) { .wb-slot.fits, .wb-noboard.fits { animation: none; } .ws-bar i { transition: none; } }
 @media (max-width: 1100px) { .wb { grid-template-columns: 1fr; } .wb-parts { max-height: 320px; } }
 @media (max-width: 900px) { .workshop { grid-template-columns: 1fr; } .ws-list { max-height: 130px; } }

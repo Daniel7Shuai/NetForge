@@ -17,7 +17,7 @@ namespace NetForge;
  */
 final class MapMigration
 {
-    public const VERSION = 7; // users.map_version once this student's gear is on the current plans
+    public const VERSION = 8; // users.map_version once this student's gear is on the current plans
     /** Old desk spot => new desk spot, in the datacentre. */
     public const DESK_MOVES = [[4, 16, 25, 10], [11, 16, 31, 10]];
 
@@ -31,6 +31,9 @@ final class MapMigration
         Racks::adopt($userId); // rack gear from before racks had U-slots: mount it, with a PDU
         if ($version < 7) {
             Db::transaction(fn () => self::migrate7($userId));
+        }
+        if ($version < 8) {
+            Db::transaction(fn () => self::migrate8($userId));
         }
         Db::transaction(function () use ($userId, $version): void {
             foreach ($version < 4 ? self::DESK_MOVES : [] as [$ox, $oy, $nx, $ny]) {
@@ -201,6 +204,44 @@ final class MapMigration
             $said[] = sprintf('your %d desk %s moved on, so their salaries stop', $earners, $earners === 1 ? 'worker' : 'workers');
         }
         Rules::log($userId, 'info', 'Money now comes only from servers in racks. ' . ($said ? ucfirst(implode('; ', $said)) . '.' : 'Each place is a workshop and a server floor, with your computer on the desk.'));
+    }
+
+    /**
+     * Version 8: ready-made servers, storage and GPU rigs got a power inlet, and run only once it's cabled
+     * to the rack's PDU. Each one already in a rack is plugged into a free outlet on its PDU, so nothing
+     * goes dark. Hand-built servers always needed their cable, so they're left as they are.
+     */
+    private static function migrate8(int $userId): void
+    {
+        $outlets = array_column(array_filter(json_decode((string) Db::one('SELECT ports FROM item_types WHERE code = ?', [Racks::PDU])['ports'], true),
+            fn ($p) => ($p['role'] ?? '') === 'outlet'), 'name');
+        $plugged = 0;
+        foreach (Racks::unplugged($userId) as $id => $_) {
+            if (Servers::isBuilt($id)) {
+                continue;
+            }
+            $d = Db::one('SELECT location, tile_x, tile_y FROM devices WHERE id = ?', [$id]);
+            $pdu = Db::one('SELECT id FROM devices WHERE user_id = ? AND location = ? AND tile_x = ? AND tile_y = ? AND item_code = ? AND rack_u IS NOT NULL',
+                [$userId, $d['location'], $d['tile_x'], $d['tile_y'], Racks::PDU]);
+            if ($pdu === null) {
+                continue;
+            }
+            $pid = (int) $pdu['id'];
+            $used = array_merge(
+                array_column(Db::all('SELECT a_port p FROM cables WHERE a_device_id = ?', [$pid]), 'p'),
+                array_column(Db::all('SELECT b_port p FROM cables WHERE b_device_id = ?', [$pid]), 'p'),
+            );
+            $free = array_values(array_diff($outlets, $used))[0] ?? null;
+            if ($free === null) {
+                continue;
+            }
+            Db::exec('INSERT INTO cables (user_id, cable_code, a_device_id, a_port, b_device_id, b_port, status) VALUES (?, "power", ?, "PWR", ?, ?, "up")', [$userId, $id, $pid, $free]);
+            $plugged++;
+        }
+        if ($plugged) {
+            Rules::log($userId, 'info', sprintf('Servers have a power inlet now, like real ones: %d of yours %s plugged into %s rack’s PDU for you. New ones need a power cable from PWR to an outlet on the PDU.',
+                $plugged, $plugged === 1 ? 'was' : 'were', $plugged === 1 ? 'its' : 'their'));
+        }
     }
 
     /** Walls and built-in furniture in a place: where nothing can stand. */

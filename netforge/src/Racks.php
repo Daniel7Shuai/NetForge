@@ -141,6 +141,35 @@ final class Racks
         return $device['rack_u'] === null || isset($powered[self::key($device['location'], $device['tile_x'], $device['tile_y'])]);
     }
 
+    /**
+     * Rack gear with a power inlet that has no power cable to a PDU, as device id => true: it stays off
+     * until it's plugged in, like a real server. Built servers, ready-made ones, storage and GPU rigs all have one.
+     */
+    public static function unplugged(int $userId): array
+    {
+        return Db::gearMemo("unplugged:$userId", function () use ($userId): array {
+            $need = [];
+            foreach (Db::all('SELECT d.id FROM devices d JOIN item_types t ON t.code = d.item_code
+                               WHERE d.user_id = ? AND d.rack_u IS NOT NULL AND t.ports LIKE ?', [$userId, '%"inlet"%']) as $d) {
+                $need[(int) $d['id']] = true;
+            }
+            if (!$need) {
+                return [];
+            }
+            foreach (Db::all('SELECT c.a_device_id a, c.b_device_id b, da.item_code ai, db.item_code bi FROM cables c
+                                JOIN devices da ON da.id = c.a_device_id JOIN devices db ON db.id = c.b_device_id
+                               WHERE c.user_id = ? AND c.cable_code = "power" AND c.status = "up"', [$userId]) as $c) {
+                if ($c['bi'] === self::PDU) {
+                    unset($need[(int) $c['a']]);
+                }
+                if ($c['ai'] === self::PDU) {
+                    unset($need[(int) $c['b']]);
+                }
+            }
+            return $need;
+        });
+    }
+
     /** Racks that have a PDU mounted, as key() => true (only those in $location, if given). */
     public static function powered(int $userId, ?string $location = null): array
     {

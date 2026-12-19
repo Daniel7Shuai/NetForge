@@ -69,7 +69,9 @@ try {
         ?: $dev('isp_box', 14, 1, 'ISP-T');
     $lap = $dev('server', 20, 9, 'SRV-BILL');
     Db::exec('UPDATE devices SET rack_u = 1 WHERE id = ?', [$lap]);
-    Db::exec('UPDATE devices SET rack_u = 12 WHERE id = ?', [$dev('pdu', 20, 9, 'PDU-BILL')]);
+    $pduBill = $dev('pdu', 20, 9, 'PDU-BILL');
+    Db::exec('UPDATE devices SET rack_u = 12 WHERE id = ?', [$pduBill]);
+    Db::exec('INSERT INTO cables (user_id, cable_code, a_device_id, a_port, b_device_id, b_port, status) VALUES (?, "power", ?, "PWR", ?, "Out1", "up")', [$uid, $lap, $pduBill]);
     Db::exec('INSERT INTO cables (user_id, cable_code, a_device_id, a_port, b_device_id, b_port, status) VALUES (?, "copper", ?, "LAN", ?, "Eth0", "up")', [$uid, $isp, $lap]);
     $srvRate = (float) Db::one('SELECT income_per_sec r FROM item_types WHERE code = "server"')['r'];
     check('a racked server online earns its rate before the bill', round($sum()['gross'], 2), $srvRate);

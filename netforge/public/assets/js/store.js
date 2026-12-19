@@ -167,6 +167,18 @@ export function createStore() {
       }
     },
 
+    async unplugAll(deviceId) {
+      if (store.state.busy) return;
+      store.set({ busy: true });
+      try {
+        store.applyServerState((await api.unplugAll(deviceId)).state);
+      } catch (err) {
+        store.log('error', err.message);
+      } finally {
+        store.set({ busy: false });
+      }
+    },
+
     async pickUp(deviceId) {
       if (store.state.busy) return;
       store.set({ busy: true, picker: null });
