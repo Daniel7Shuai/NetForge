@@ -165,18 +165,23 @@ final class Layout
         return null;
     }
 
-    /** Every tile a piece of furniture needs: its footprint, plus the spot it adds. Mirrors furnitureTiles() in layout.js. */
+    /**
+     * Every tile a piece of furniture needs: the bottom rows of its footprint it stands on, plus the spot it
+     * adds. A rack is drawn two tiles tall but stands on its bottom tile only (baseRows in layout.json).
+     * Mirrors furnitureTiles() in layout.js.
+     */
     public static function furnitureTiles(string $type, int $x, int $y, bool $withSpot = true): array
     {
         [$w, $h] = self::data()['footprints'][$type] ?? [1, 1];
+        $base = self::data()['baseRows'][$type] ?? $h;
         $tiles = [];
         for ($i = 0; $i < $w; $i++) {
-            for ($j = 0; $j < $h; $j++) {
+            for ($j = $h - $base; $j < $h; $j++) {
                 $tiles[] = [$x + $i, $y + $j];
             }
         }
         $slot = $withSpot ? self::furnitureSlot($type, $x, $y) : null;
-        if ($slot && !in_array([$slot['x'], $slot['y']], $tiles, true)) {
+        if ($slot && $slot['kind'] !== 'rack' && !in_array([$slot['x'], $slot['y']], $tiles, true)) {
             for ($j = 0; $j < $slot['h']; $j++) {
                 $tiles[] = [$slot['x'], $slot['y'] + $j];
             }

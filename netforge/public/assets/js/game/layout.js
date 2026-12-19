@@ -38,13 +38,26 @@ export function furnitureSlot(type, x, y) {
   return null;
 }
 
-/** Every tile a piece of furniture needs: its footprint plus the spot it adds. Mirrors Gear::tilesFor(). */
-export function furnitureTiles(type, x, y) {
+/** The tiles a piece of furniture stands on: the bottom rows of its footprint (a rack is drawn two tiles tall but stands on one). */
+export function footprintTiles(type, x, y) {
   const [w, h] = FOOTPRINTS[type] || [1, 1];
+  const base = L.baseRows?.[type] ?? h;
   const tiles = [];
-  for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) tiles.push([x + i, y + j]);
+  for (let i = 0; i < w; i++) for (let j = h - base; j < h; j++) tiles.push([x + i, y + j]);
+  return tiles;
+}
+
+/** Where a piece of furniture's top-left goes so that it stands on the tile clicked. */
+export function furnitureAnchor(type, tile) {
+  const h = (FOOTPRINTS[type] || [1, 1])[1];
+  return { x: tile.x, y: tile.y - (h - (L.baseRows?.[type] ?? h)) };
+}
+
+/** Every tile a piece of furniture needs: the tiles it stands on plus the spot it adds. Mirrors Layout::furnitureTiles(). */
+export function furnitureTiles(type, x, y) {
+  const tiles = footprintTiles(type, x, y);
   const s = furnitureSlot(type, x, y);
-  if (s && !tiles.some(([tx, ty]) => tx === s.x && ty === s.y)) for (let j = 0; j < s.h; j++) tiles.push([s.x, s.y + j]);
+  if (s && s.kind !== 'rack' && !tiles.some(([tx, ty]) => tx === s.x && ty === s.y)) for (let j = 0; j < s.h; j++) tiles.push([s.x, s.y + j]);
   return tiles;
 }
 
@@ -92,10 +105,7 @@ function buildBlocked() {
     const [w, h] = FOOTPRINTS[f.type] || [1, 1];
     for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) b.add(key(f.x + i, f.y + j));
   }
-  for (const f of USER_FURNITURE) {
-    const [w, h] = FOOTPRINTS[f.type] || [1, 1];
-    for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) b.add(key(f.x + i, f.y + j));
-  }
+  for (const f of USER_FURNITURE) for (const [tx, ty] of footprintTiles(f.type, f.x, f.y)) b.add(key(tx, ty));
   return b;
 }
 

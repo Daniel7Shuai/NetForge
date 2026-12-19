@@ -3,6 +3,7 @@
   "tile": 16,
   "cols": 20,
   "rows": 12,
+  "baseRows": {"rack": 1},
   "footprints": {
     "workbench": [4, 1],
     "pcdesk": [3, 1],

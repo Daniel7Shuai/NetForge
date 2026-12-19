@@ -84,12 +84,15 @@ try {
     Db::exec('UPDATE users SET location = "garage" WHERE id = ?', [$uid]);
     $give('server_rack', 2);
     check('rack through the wall refused', str_contains(err(fn () => Gear::placeFurniture($uid, 'server_rack', 3, 0)), 'open floor'), true);
-    check('rack on the workbench refused', str_contains(err(fn () => Gear::placeFurniture($uid, 'server_rack', 2, 2)), 'open floor'), true);
-    check('rack on the computer desk refused', str_contains(err(fn () => Gear::placeFurniture($uid, 'server_rack', 7, 2)), 'open floor'), true);
+    check('rack standing on the workbench refused', str_contains(err(fn () => Gear::placeFurniture($uid, 'server_rack', 2, 1)), 'open floor'), true);
+    check('rack standing on the computer desk refused', str_contains(err(fn () => Gear::placeFurniture($uid, 'server_rack', 7, 1)), 'open floor'), true);
+    check('its top half may stand in front of the desk', Gear::placeFurniture($uid, 'server_rack', 7, 2) !== '', true);
+    Gear::pickUpFurniture($uid, (int) Db::one('SELECT id FROM user_furniture WHERE user_id = ? AND tile_x = 7', [$uid])['id']);
     Gear::placeFurniture($uid, 'server_rack', 14, 6); // anywhere on the open floor
     check('rack used from inventory', $qty('server_rack'), 1);
     check('bought rack adds a rack slot', Layout::slotAnchoredAt('garage', ['rack'], 14, 6, $uid) !== null, true);
-    check('second rack on top of it refused', str_contains(err(fn () => Gear::placeFurniture($uid, 'server_rack', 14, 7)), 'open floor'), true);
+    check('a rack only takes the tile it stands on', [Layout::openFloor('garage', 14, 6, $uid), Layout::openFloor('garage', 14, 7, $uid)], [true, false]);
+    check('second rack on the same tile refused', str_contains(err(fn () => Gear::placeFurniture($uid, 'server_rack', 14, 6)), 'open floor'), true);
     $fid = (int) Db::one('SELECT id FROM user_furniture WHERE user_id = ?', [$uid])['id'];
     Gear::pickUpFurniture($uid, $fid);
     check('rack back in inventory', $qty('server_rack'), 2);

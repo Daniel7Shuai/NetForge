@@ -1,7 +1,7 @@
 // One shared game state for the HUD and the map. Views subscribe; actions
 // change state and notify. Gameplay actions (place, connect...) live here.
 import { api } from './api.js';
-import { slotAt, slotsFor, LOC, setFurniture, furnitureProblem, userFurnitureAt, FOOTPRINTS } from './game/layout.js';
+import { slotAt, slotsFor, LOC, setFurniture, furnitureProblem, furnitureAnchor, userFurnitureAt, FOOTPRINTS } from './game/layout.js';
 
 /** Where each slot kind is, for hints. Mirrors Layout::SPOTS in PHP. */
 const SPOTS = {
@@ -198,9 +198,10 @@ export function createStore() {
     /** Why the item can't go on this tile (null if it can), plus the slot it would use. */
     placementCheck(item, tile) {
       if (item.category === 'furniture') {
-        // furniture goes on open floor, its top-left on the tile
+        // furniture goes on open floor, standing on the tile clicked (a rack's top half is drawn above it)
         const [w, h] = FOOTPRINTS[item.furniture] || [1, 1];
-        return { slot: { x: tile.x, y: tile.y, w, h }, problem: furnitureProblem(item.furniture, tile.x, tile.y, store.state.devices, store.state.playerTile) };
+        const at = furnitureAnchor(item.furniture, tile);
+        return { slot: { x: at.x, y: at.y, w, h }, problem: furnitureProblem(item.furniture, at.x, at.y, store.state.devices, store.state.playerTile) };
       }
       if (!item.slotKinds.includes('floor') && !slotsFor(item.slotKinds).length) {
         return { slot: null, problem: `There’s no spot for a ${item.name} in the ${LOC.name.toLowerCase()}. ${hint(item.slotKinds)}` };
@@ -355,7 +356,7 @@ export function createStore() {
     /* ---- racks ---- */
     rackAt(x, y) { return store.state.racks.find((r) => r.x === x && r.y === y) || null; }, // by its top tile
     /** The rack standing on a tile, if any: racks are two tiles tall. */
-    rackCovering(tile) { return store.state.racks.find((r) => r.x === tile.x && (tile.y === r.y || tile.y === r.y + 1)) || null; },
+    rackCovering(tile) { return store.state.racks.filter((r) => r.x === tile.x && (tile.y === r.y || tile.y === r.y + 1)).sort((a, b) => b.y - a.y)[0] || null; }, // the one in front
     /** Devices mounted in a rack, bottom U first. */
     rackContents(rack) {
       return store.state.devices.filter((d) => d.rackU != null && d.tile_x === rack.x && d.tile_y === rack.y).sort((a, b) => a.rackU - b.rackU);

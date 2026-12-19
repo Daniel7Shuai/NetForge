@@ -180,7 +180,7 @@ export class MapScene extends Phaser.Scene {
         else { img = this.add.image(r.x * TILE, r.y * TILE, tex).setOrigin(0).setDepth(r.y * TILE + 32); this.rackImgs.set(key, img); }
         img.sig = sig;
       }
-      this.blocked.add(`${r.x},${r.y}`); this.blocked.add(`${r.x},${r.y + 1}`); // a cabinet stands there
+      for (const [tx, ty] of layout.footprintTiles('rack', r.x, r.y)) this.blocked.add(`${tx},${ty}`); // a cabinet stands on its bottom tile
     }
     for (const [key, img] of this.rackImgs) if (!keep.has(key)) { img.destroy(); this.rackImgs.delete(key); }
   }
@@ -498,9 +498,9 @@ export class MapScene extends Phaser.Scene {
     g.clear();
     const item = this.store.placingItem();
     if (item && item.category === 'furniture') {
-      const { problem } = this.store.placementCheck(item, tile);
+      const { slot, problem } = this.store.placementCheck(item, tile);
       const [w, h] = art.FURNITURE_PX[item.furniture] || [16, 16];
-      const box = { x: tile.x * TILE, y: tile.y * TILE, w, h: Math.min(h, (layout.FOOTPRINTS[item.furniture]?.[1] || 1) * TILE) };
+      const box = { x: slot.x * TILE, y: slot.y * TILE, w, h: Math.min(h, (layout.FOOTPRINTS[item.furniture]?.[1] || 1) * TILE) };
       this.ghost.setTexture(`furn-${item.furniture}`).setPosition(box.x, box.y).setVisible(true)
         .setAlpha(problem ? 0.45 : 0.8).setTint(problem ? 0xff3d9a : 0xffffff);
       MapScene.brackets(g, box, problem ? 0xff3d9a : 0x7cff6b);
