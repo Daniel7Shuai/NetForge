@@ -7,7 +7,7 @@ Top-down network-building game. PHP 8 + MySQL/MariaDB backend, Phaser 3 map, no 
 1. Start MySQL from the XAMPP control panel.
 2. Import the database. The quick way is the single file, which holds every table and all the game content (no accounts):
    ```
-   C:\xampp\mysql\bin\mysql.exe -u root < database/netforge-fixed.sql
+   C:\xampp\mysql\bin\mysql.exe -u root < database/netforge.sql
    ```
    Or run the schema files one by one, in this order (the single file is built from exactly these):
    ```

@@ -1,7 +1,7 @@
 -- NetForge: the whole database in one file, for a fresh install.
 -- Built from the schema files in database/ (in the README's order) plus tools/seed-content.php.
 -- Game content only: item types, shop, lessons and questions, objectives, badges, story. No player accounts.
--- Import it with: C:\xampp\mysql\bin\mysql.exe -u root < database/netforge-fixed.sql
+-- Import it with: C:\xampp\mysql\bin\mysql.exe -u root < database/netforge.sql
 -- Then make an account on the sign-up page, or with tools/create-user.php.
 
 -- MariaDB dump 10.19  Distrib 10.4.32-MariaDB, for Win64 (AMD64)

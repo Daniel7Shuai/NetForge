@@ -1,5 +1,5 @@
 -- NetForge: servers you build by hand.
--- Run after schema_staff.sql (or on top of netforge-fixed.sql). Safe to run more than once.
+-- Run after schema_staff.sql (or on top of netforge.sql). Safe to run more than once.
 --
 -- The loop: buy parts (or a bundle), fit them in a chassis on the workbench, install an operating
 -- system, pick what the server hosts, then rack it and plug in its power and network cables.
