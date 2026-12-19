@@ -45,6 +45,31 @@ final class Streak
         return ['today' => $today, 'claimed' => $claimed !== null, 'days' => $days];
     }
 
+    /**
+     * A security principal saves the streak: when yesterday was missed but the day before was learned,
+     * yesterday counts, once a week. Called when the game loads. Returns who saved it, or null.
+     */
+    public static function protect(int $userId): ?string
+    {
+        $last = Db::one('SELECT MAX(d) d FROM (SELECT DATE(created_at) d FROM attempts WHERE user_id = ? AND correct = 1 UNION SELECT day FROM streak_saves WHERE user_id = ?) x', [$userId, $userId])['d'] ?? null;
+        if ($last !== date('Y-m-d', strtotime('-2 days'))) {
+            return null;
+        }
+        foreach (Db::all('SELECT * FROM staff WHERE user_id = ? AND role = "security" AND level >= ? ORDER BY ability_used_at IS NOT NULL, ability_used_at, id', [$userId, \NetForge\Staff::PRINCIPAL]) as $s) {
+            if (!(\NetForge\Staff::ability($s)['ready'] ?? false)) {
+                continue;
+            }
+            Db::transaction(function () use ($userId, $s): void {
+                Db::exec('INSERT IGNORE INTO streak_saves (user_id, day, staff_id) VALUES (?, CURDATE() - INTERVAL 1 DAY, ?)', [$userId, $s['id']]);
+                Db::exec('UPDATE staff SET ability_used_at = NOW() WHERE id = ?', [$s['id']]);
+            });
+            $days = Badges::streak($userId, true)['current'];
+            Rules::log($userId, 'ok', sprintf('You missed a day, but %s, your principal security analyst, covered it: your %d-day learning streak is safe. Answer a question today to keep it going.', $s['name'], $days));
+            return $s['name'];
+        }
+        return null;
+    }
+
     /** Pays today's prize after a correct answer, once a day. Returns it, or null if already paid. */
     public static function reward(int $userId): ?array
     {

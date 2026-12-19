@@ -80,3 +80,14 @@ UPDATE item_types SET ports = '[{"name":"Gi0/0","kind":"copper","role":"mdi"},{"
 UPDATE item_types SET ports = '[{"name":"Eth0","kind":"copper","role":"mdi"},{"name":"Eth1","kind":"copper","role":"mdi"},{"name":"PWR","kind":"power","role":"inlet"}]' WHERE code = 'chassis_1u';
 UPDATE item_types SET ports = '[{"name":"Eth0","kind":"copper","role":"mdi"},{"name":"Eth1","kind":"copper","role":"mdi"},{"name":"Gi0","kind":"fiber"},{"name":"PWR","kind":"power","role":"inlet"}]' WHERE code IN ('chassis_2u', 'chassis_4u');
 UPDATE item_types SET description = REPLACE(description, '4 drive bays', '2 network ports, 4 drive bays') WHERE code = 'chassis_1u' AND description NOT LIKE '%network ports%';
+
+/* ---------- staff: principals (level 5) have a weekly ability (src/Staff.php), and a security principal can
+   save the learning streak: the day they covered counts as learned. ---------- */
+ALTER TABLE staff ADD COLUMN IF NOT EXISTS ability_used_at DATETIME NULL;
+CREATE TABLE IF NOT EXISTS streak_saves (
+  user_id  INT UNSIGNED NOT NULL,
+  day      DATE NOT NULL,
+  staff_id INT UNSIGNED NULL,
+  PRIMARY KEY (user_id, day),
+  CONSTRAINT fk_streak_save_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -210,6 +210,7 @@ final class Income
         $online = self::online($userId);
         $facility = \NetForge\Facility::all($userId);
         $admins = \NetForge\Staff::admins($userId);
+        $rush = \NetForge\Staff::buffs($userId)['rush']; // a principal admin's rush hour doubles a place
         $by = [];
         $byPlace = [];
         $bill = 0.0;
@@ -220,7 +221,7 @@ final class Income
             if ($d['rack_u'] === null) {
                 continue; // money comes from what's mounted in a rack
             }
-            $r = self::deviceRate($d) * $d['path_boost'] * ($place['factor'] ?? 1);
+            $r = self::deviceRate($d) * $d['path_boost'] * ($place['factor'] ?? 1) * (isset($rush[$d['location']]) ? 2 : 1);
             if ($r <= 0) {
                 continue;
             }

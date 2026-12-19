@@ -58,15 +58,16 @@ final class Facility
             $ups[$u['location']][] = $u;
         }
         $techs = Staff::heatCut($userId); // technicians make their place's gear run cooler
+        $cooled = Staff::buffs($userId)['cool']; // a principal technician's emergency cooling
         $out = [];
         foreach (array_keys(Layout::data()['locations']) as $loc) {
-            $out[$loc] = self::compute(self::place($loc), $load[$loc] ?? 0, $gen[$loc] ?? 0, $cool[$loc] ?? 0, $ups[$loc] ?? [], $techs[$loc] ?? 0);
+            $out[$loc] = self::compute(self::place($loc), $load[$loc] ?? 0, $gen[$loc] ?? 0, $cool[$loc] ?? 0, $ups[$loc] ?? [], $techs[$loc] ?? 0, isset($cooled[$loc]));
         }
         return $out;
     }
 
     /** One place's numbers, from its load, generators, cooling units and upgrades. */
-    public static function compute(array $place, int $load, int $gen, int $coolUnits, array $upgrades, int $staffCut = 0): array
+    public static function compute(array $place, int $load, int $gen, int $coolUnits, array $upgrades, int $staffCut = 0, bool $emergencyCooling = false): array
     {
         $billCut = array_sum(array_column($upgrades, 'bill_cut'));
         $heatCut = min(60, array_sum(array_column($upgrades, 'heat_cut')) + $staffCut);
@@ -75,14 +76,14 @@ final class Facility
         $heat = (int) round($load * (1 - $heatCut / 100));
         $cooling = (int) round(($place['cool'] + $coolUnits) * (1 + $coolBoost / 100));
         $temp = min(60.0, round($place['ambient'] + 12 * $heat / max(1, $cooling), 1));
-        $heatFactor = $temp <= self::HOT ? 1.0 : max(self::MIN_HEAT, 1 - 0.03 * ($temp - self::HOT));
+        $heatFactor = $temp <= self::HOT || $emergencyCooling ? 1.0 : max(self::MIN_HEAT, 1 - 0.03 * ($temp - self::HOT));
         $powerFactor = $load <= $supply ? 1.0 : max(self::MIN_POWER, $supply / $load);
         return [
             'load' => $load, 'supply' => $supply, 'grid' => $place['grid'], 'generators' => $gen,
             'heat' => $heat, 'cooling' => $cooling, 'temp' => $temp, 'ambient' => $place['ambient'], 'hot' => self::HOT,
             'heatFactor' => round($heatFactor, 3), 'powerFactor' => round($powerFactor, 3), 'factor' => round($heatFactor * $powerFactor, 3),
             'billPct' => max(self::MIN_BILL, $place['bill'] - $billCut), 'baseBillPct' => $place['bill'],
-            'heatCut' => $heatCut, 'coolBoost' => $coolBoost,
+            'heatCut' => $heatCut, 'coolBoost' => $coolBoost, 'emergencyCooling' => $emergencyCooling,
             'upgrades' => array_column($upgrades, 'item_code'),
         ];
     }

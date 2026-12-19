@@ -117,6 +117,42 @@ try {
     check('a full office refuses another hire', str_contains(err(fn () => Staff::hire($uid, Staff::candidates($uid)[0]['id'])), 'full'), true);
     Staff::fire($uid, $a);
     check('letting someone go frees a place', count(array_filter(Staff::team($uid), fn ($s) => $s['location'] === 'office')), Staff::PLACES['office'] - 1);
+
+    echo "Staff per place\n";
+    check('none in the garage, 5 in the office, 10 in the datacentre', [Staff::PLACES['garage'] ?? 0, Staff::PLACES['office'], Staff::PLACES['datacentre']], [0, 5, 10]);
+
+    echo "Principal abilities\n";
+    Db::exec('DELETE FROM staff WHERE user_id = ?', [$uid]);
+    $junior = $staff('admin', 4, 50, 'office');
+    check('below principal: no ability', Staff::row(Db::one('SELECT * FROM staff WHERE id = ?', [$junior]))['ability'], null);
+    check('and nothing to use', str_contains(err(fn () => Staff::useAbility($uid, $junior)), 'Only principals'), true);
+    $admin = $staff('admin', 5, 50, 'office');
+    check('a principal admin has Rush hour, ready', array_intersect_key(Staff::row(Db::one('SELECT * FROM staff WHERE id = ?', [$admin]))['ability'], ['name' => 1, 'ready' => 1]), ['name' => 'Rush hour', 'ready' => true]);
+    $before = $earns($oPc);
+    $garage = $earns($gPc1);
+    Staff::useAbility($uid, $admin);
+    check('rush hour doubles the office', round($earns($oPc) / $before, 2), 2.0);
+    check('and only the office', $earns($gPc1), $garage);
+    check('once a week', str_contains(err(fn () => Staff::useAbility($uid, $admin)), 'again in 7 days'), true);
+    $tech = $staff('technician', 5, 3, 'office');
+    Db::exec('UPDATE users SET credits = 0 WHERE id = ?', [$uid]);
+    for ($i = 0; $i < 40; $i++) { $dev('gpu_rig_pro', 'office', 1 + $i % 20, 14 + intdiv($i, 20), "HOT-$i"); }
+    check('the office is hot and slowed down', Facility::all($uid)['office']['heatFactor'] < 1, true);
+    Staff::useAbility($uid, $tech);
+    check('emergency cooling: no heat slowdown', Facility::all($uid)['office']['heatFactor'], 1.0);
+    $sec = $staff('security', 5, 2, 'office');
+    check('a security principal saves the streak by itself', [Staff::row(Db::one('SELECT * FROM staff WHERE id = ?', [$sec]))['ability']['auto'], str_contains(err(fn () => Staff::useAbility($uid, $sec)), 'works by itself')], [true, true]);
+
+    echo "Streak saver\n";
+    $qid = (int) Db::one('SELECT id FROM questions LIMIT 1')['id'];
+    foreach ([2, 3, 4] as $ago) {
+        Db::exec('INSERT INTO attempts (user_id, question_id, mode, correct, rating_before, rating_after, credits, xp, seconds, created_at) VALUES (?, ?, "lesson", 1, 800, 810, 0, 0, 5, NOW() - INTERVAL ? DAY)', [$uid, $qid, $ago]);
+    }
+    check('missed yesterday: the streak is gone', \NetForge\Progress\Badges::streak($uid, true)['current'], 0);
+    check('the principal covers it', \NetForge\Progress\Streak::protect($uid) !== null, true);
+    check('and the streak is back, yesterday counted', \NetForge\Progress\Badges::streak($uid, true)['current'], 4);
+    Db::exec('DELETE FROM streak_saves WHERE user_id = ?', [$uid]);
+    check('only once a week', \NetForge\Progress\Streak::protect($uid), null);
 } finally {
     Db::exec('DELETE FROM users WHERE id = ?', [$uid]);
 }

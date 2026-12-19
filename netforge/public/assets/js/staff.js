@@ -50,11 +50,11 @@ export function mountStaff(store) {
   });
 
   view.addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-hire], [data-reject], [data-fire]');
+    const b = e.target.closest('[data-hire], [data-reject], [data-fire], [data-ability]');
     if (!b) return;
     if (b.getAttribute('aria-disabled') === 'true') { store.log('warn', b.dataset.tip || 'You can’t do that here.'); return; }
     if (b.dataset.fire && confirmFire !== Number(b.dataset.fire)) { confirmFire = Number(b.dataset.fire); drawn = null; render(store.state); return; }
-    const [action, id] = b.dataset.hire ? ['hire', b.dataset.hire] : b.dataset.reject ? ['reject', b.dataset.reject] : ['fire', b.dataset.fire];
+    const [action, id] = b.dataset.hire ? ['hire', b.dataset.hire] : b.dataset.reject ? ['reject', b.dataset.reject] : b.dataset.ability ? ['ability', b.dataset.ability] : ['fire', b.dataset.fire];
     await store.busyCall(async () => {
       const res = await api.staff(action, Number(id));
       confirmFire = null;
@@ -103,11 +103,24 @@ export function mountStaff(store) {
         <dt>Skills</dt><dd><ul>${(r.skills || []).map((k) => `<li>${esc(k)}</li>`).join('')}</ul></dd>
       </dl>
       <div class="cv-deal"><p class="does" data-tip="${esc(ROLE_WHY[c.role])}"><i class="ti ti-arrow-up-right" aria-hidden="true"></i>${esc(c.does)}</p>
-        <p class="costs"><i class="ti ti-coins" aria-hidden="true"></i>${esc(c.costs)}</p></div>
+        <p class="costs"><i class="ti ti-coins" aria-hidden="true"></i>${esc(c.costs)}</p>
+        ${c.ability ? `<p class="does principal"><i class="ti ti-star" aria-hidden="true"></i>${esc(c.ability.name)}: ${esc(c.ability.does)}</p>` : ''}</div>
       <footer><button class="act" data-reject="${c.id}" ${busy ? 'aria-disabled="true"' : ''}><i class="ti ti-x" aria-hidden="true"></i>Reject</button>
         <button class="act up" data-hire="${c.id}" ${off}><i class="ti ti-check" aria-hidden="true"></i>Hire</button></footer>
     </article>`;
   }
+
+  /** A principal's weekly ability: what it does, and a button (or its state) to use it. */
+  function abilityLine(st, m, busy) {
+    const a = m.ability;
+    const kind = m.role === 'admin' ? 'rush' : m.role === 'technician' ? 'cool' : null;
+    const left = kind ? st.buffs?.[kind]?.[m.location] : null;
+    const state = left ? `<span class="on">On: ${waitText(left)} left</span>`
+      : a.ready ? (a.auto ? '<span class="on">Ready</span>' : `<button class="act up" data-ability="${m.id}" ${busy ? 'aria-disabled="true"' : ''}><i class="ti ti-bolt" aria-hidden="true"></i>Use ${esc(a.name)}</button>`)
+      : `<span>Back in ${waitText(a.readyIn)}</span>`;
+    return `<div class="ability"><i class="ti ti-star" aria-hidden="true"></i><div><b>${esc(a.name)}</b><span>${esc(a.does)}</span></div>${state}</div>`;
+  }
+  const waitText = (secs) => (secs >= 86400 ? `${Math.ceil(secs / 86400)} day${Math.ceil(secs / 86400) === 1 ? '' : 's'}` : secs >= 3600 ? `${Math.ceil(secs / 3600)} h` : `${Math.max(1, Math.ceil(secs / 60))} min`);
 
   function teamView(s) {
     const st = s.staff;
@@ -118,11 +131,12 @@ export function mountStaff(store) {
     const places = ['office', 'datacentre'].filter((p) => st.team.some((m) => m.location === p));
     return `<h2 class="s-h">Your team</h2><p class="s-lead">${st.team.length} staff, taking <b>${rate(pay)}</b> of your income right now.</p>` + places.map((p) => {
       const list = st.team.filter((m) => m.location === p);
-      return `<h3 class="s-place">${esc(PLACE[p])} <span>${list.length} of ${p === 'office' ? 8 : 16}</span></h3><ul class="team">${list.map((m) => `<li class="role-${esc(m.role)}">
+      return `<h3 class="s-place">${esc(PLACE[p])} <span>${list.length} of ${p === 'office' ? 5 : 10}</span></h3><ul class="team">${list.map((m) => `<li class="role-${esc(m.role)}">
         <i class="ti ${ROLE_ICON[m.role]}" aria-hidden="true"></i>
         <div class="who"><b>${esc(m.name)}</b><span>${esc(m.levelName)} ${esc(m.roleName.toLowerCase())}</span></div>
         <div class="what"><span>${esc(m.does)}</span><span class="mono">${m.paySec > 0 ? `paid ${rate(m.paySec)}` : 'paid only while your network earns'}</span></div>
         <button class="act ${confirmFire === m.id ? 'danger' : ''}" data-fire="${m.id}" ${s.busy ? 'aria-disabled="true"' : ''}>${confirmFire === m.id ? 'Sure? Let go' : 'Let go'}</button>
+        ${m.ability ? abilityLine(st, m, s.busy) : ''}
       </li>`).join('')}</ul>`;
     }).join('') + '<p class="s-foot">Admins, technicians and security analysts help the place they work in. Their pay comes out of what your servers earn.</p>';
   }

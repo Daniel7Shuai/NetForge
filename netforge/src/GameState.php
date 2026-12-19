@@ -11,6 +11,7 @@ final class GameState
         // pay out passive income and award badges before reading the balance (FR-4.4, FR-4.5)
         MapMigration::run($userId); // older gear onto racks with U-slots and the redesigned office and datacentre, once
         \NetForge\Progress\Income::accrue($userId);
+        \NetForge\Progress\Streak::protect($userId); // a principal security analyst can save a missed day
         $newBadges = \NetForge\Progress\Badges::award($userId);
 
         $user = Db::one('SELECT id, username, display_name, avatar, role, credits, xp, level, location, pos_x, pos_y FROM users WHERE id = ?', [$userId]);
@@ -170,6 +171,7 @@ final class GameState
             'candidates' => Staff::candidates($userId),
             'canHire' => isset(Staff::PLACES[$location]),
             'max' => Staff::PLACES[$location] ?? 0,
+            'buffs' => Staff::buffs($userId),
         ];
 
         // the workshop: servers built by hand, and what each could host

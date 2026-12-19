@@ -11,6 +11,7 @@ use NetForge\Staff;
 // POST {action: "hire", id}   -> hires the candidate with that resume (office or datacentre only)
 // POST {action: "reject", id} -> bins the resume; a new one arrives
 // POST {action: "fire", id}   -> lets a member of staff go
+// POST {action: "ability", id} -> a principal admin or technician uses their weekly ability
 // All reply {message?, state}.
 $uid = Api::begin('POST');
 Api::run(function () use ($uid): void {
@@ -27,6 +28,9 @@ Api::run(function () use ($uid): void {
             break;
         case 'fire':
             Staff::fire($uid, $id);
+            break;
+        case 'ability':
+            $message = Staff::useAbility($uid, $id);
             break;
         default:
             throw new GameError('Unknown staff action.');

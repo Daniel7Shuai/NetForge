@@ -225,6 +225,20 @@ export const AVATARS = {
 export const NPCS = {
   broker: { h: '#0b0b10', j: '#6a5a82', J: '#433858', c: C.amber, a: C.magenta, w: '#05070d', s: '#c98f6b', S: '#8f5f42', n: '#121219' },
 };
+/** Staff who walk the office and datacentre: their outfit says their job, and each comes in three looks. */
+export const STAFF_ROLES = {
+  admin: { j: '#2f5fb3', J: '#1c3a70', c: '#cfe2ff', a: C.cyan, n: '#1c2233' },
+  technician: { j: '#e0791c', J: '#9c4f0c', c: '#ffe14d', a: '#ffe14d', n: '#2a2f38' },
+  security: { j: '#232a36', J: '#141820', c: '#c9d3de', a: C.magenta, n: '#0d1018' },
+};
+export const STAFF_LOOKS = [
+  { h: '#1a1420', s: '#e0a582', S: '#a8714f' },
+  { h: '#5a3a1e', s: '#b5794f', S: '#7d4f30' },
+  { h: '#0b0b10', s: '#7a4a2c', S: '#4f2e1a' },
+];
+for (const [role, outfit] of Object.entries(STAFF_ROLES)) {
+  STAFF_LOOKS.forEach((look, i) => { NPCS[`staff-${role}-${i}`] = { ...look, ...outfit }; });
+}
 export const PLAYER_SIZE = { w: 12, h: 21 };
 export function player(c, avatar = 'cyan') {
   playerFrame(c, avatar, 'idle0');

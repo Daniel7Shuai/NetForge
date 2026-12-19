@@ -132,7 +132,8 @@ Servers you build: the **workbench** (N) in any place.
 - `src/Servers.php`, `api/build.php`, `public/assets/js/workshop.js`. Tests: `php tests/ServerTest.php`.
 
 Staff: the **Staff** app on your computer (H), hiring in the office and the datacentre only (8 and 16 places).
-- Staff work in the office and the datacentre. There is no desk-worker role any more: servers in racks earn on their own.
+- Staff work in the office (5 at most) and the datacentre (10); none in the garage. There is no desk-worker role any more: servers in racks earn on their own. Staff walk the place they work in (`MapScene::syncStaff`), from rack to rack with the player's pathfinding, and stop to work on the servers; click one to see who they are.
+- **Principals** (level 5) have a weekly ability (`Staff::ABILITIES`): a security analyst's **Streak saver** covers a missed day of learning by itself (`Streak::protect`, table `streak_saves`); a network admin's **Rush hour** doubles their place's income for 30 minutes; a technician's **Emergency cooling** stops their place slowing from heat for 6 hours. The last two have a Use button in Staff and run as timed buffs (`user_buffs`, kinds `rush:<place>` and `cool:<place>`).
 - Three resumes wait on your desk (name, seniority from Junior to Principal, years, last job, certifications, skills, what they do and what they want). **Hire** or **Reject**, and a new one arrives.
 - Roles, by seniority level 1 to 5: **Network admins** lift everything in their place 3% per level and take about half of what they add. **Technicians** run the place 6% cooler per level for 1 to 6% of its income. **Security analysts** block 5% more of each attack per level (the shield is still capped at 75%) for 1 to 6% of all your income.
 - Salaries come off income every second (`Income::summary`: `salaries`, and `pay` per person); the wallet tooltip and **Your team** show what each costs right now. Let someone go from Your team.

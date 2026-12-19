@@ -890,7 +890,7 @@ CREATE TABLE `music_tracks` (
 
 LOCK TABLES `music_tracks` WRITE;
 /*!40000 ALTER TABLE `music_tracks` DISABLE KEYS */;
-INSERT INTO `music_tracks` VALUES (1,'synth','garage-boot','Garage Boot','NetForge','Original, composed for NetForge',NULL,NULL,NULL,1,10,'2026-12-19 03:40:53'),(2,'synth','packet-flow','Packet Flow','NetForge','Original, composed for NetForge',NULL,NULL,NULL,1,20,'2026-12-19 03:40:53'),(3,'synth','night-shift','Night Shift','NetForge','Original, composed for NetForge',NULL,NULL,NULL,1,30,'2026-12-19 03:40:53'),(4,'synth','server-hum','Server Room Hum','NetForge','Original, composed for NetForge',NULL,NULL,NULL,1,40,'2026-12-19 03:40:53'),(5,'synth','firewall','Firewall','NetForge','Original, composed for NetForge',NULL,NULL,NULL,1,50,'2026-12-19 03:40:53'),(6,'synth','coffee-break','Coffee Break','NetForge','Original, composed for NetForge',NULL,NULL,NULL,1,60,'2026-12-19 03:40:54'),(7,'synth','rainy-router','Rainy Router','NetForge','Original, composed for NetForge',NULL,NULL,NULL,1,70,'2026-12-19 03:40:54'),(8,'synth','late-night-lab','Late Night Lab','NetForge','Original, composed for NetForge',NULL,NULL,NULL,1,80,'2026-12-19 03:40:54'),(9,'synth','patch-panel-blues','Patch Panel Blues','NetForge','Original, composed for NetForge',NULL,NULL,NULL,1,90,'2026-12-19 03:40:54'),(10,'synth','uptime-bossa','Uptime Bossa','NetForge','Original, composed for NetForge',NULL,NULL,NULL,1,100,'2026-12-19 03:40:54');
+INSERT INTO `music_tracks` VALUES (1,'synth','garage-boot','Garage Boot','NetForge','Original, composed for NetForge',NULL,NULL,NULL,1,10,'2026-12-19 04:20:51'),(2,'synth','packet-flow','Packet Flow','NetForge','Original, composed for NetForge',NULL,NULL,NULL,1,20,'2026-12-19 04:20:51'),(3,'synth','night-shift','Night Shift','NetForge','Original, composed for NetForge',NULL,NULL,NULL,1,30,'2026-12-19 04:20:51'),(4,'synth','server-hum','Server Room Hum','NetForge','Original, composed for NetForge',NULL,NULL,NULL,1,40,'2026-12-19 04:20:51'),(5,'synth','firewall','Firewall','NetForge','Original, composed for NetForge',NULL,NULL,NULL,1,50,'2026-12-19 04:20:51'),(6,'synth','coffee-break','Coffee Break','NetForge','Original, composed for NetForge',NULL,NULL,NULL,1,60,'2026-12-19 04:20:51'),(7,'synth','rainy-router','Rainy Router','NetForge','Original, composed for NetForge',NULL,NULL,NULL,1,70,'2026-12-19 04:20:51'),(8,'synth','late-night-lab','Late Night Lab','NetForge','Original, composed for NetForge',NULL,NULL,NULL,1,80,'2026-12-19 04:20:51'),(9,'synth','patch-panel-blues','Patch Panel Blues','NetForge','Original, composed for NetForge',NULL,NULL,NULL,1,90,'2026-12-19 04:20:51'),(10,'synth','uptime-bossa','Uptime Bossa','NetForge','Original, composed for NetForge',NULL,NULL,NULL,1,100,'2026-12-19 04:20:51');
 /*!40000 ALTER TABLE `music_tracks` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1158,6 +1158,7 @@ CREATE TABLE `staff` (
   `location` varchar(16) NOT NULL,
   `resume` text NOT NULL,
   `hired_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `ability_used_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `user_id` (`user_id`,`location`),
   CONSTRAINT `fk_staff_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
@@ -1229,6 +1230,31 @@ CREATE TABLE `streak_rewards` (
 LOCK TABLES `streak_rewards` WRITE;
 /*!40000 ALTER TABLE `streak_rewards` DISABLE KEYS */;
 /*!40000 ALTER TABLE `streak_rewards` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `streak_saves`
+--
+
+DROP TABLE IF EXISTS `streak_saves`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `streak_saves` (
+  `user_id` int(10) unsigned NOT NULL,
+  `day` date NOT NULL,
+  `staff_id` int(10) unsigned DEFAULT NULL,
+  PRIMARY KEY (`user_id`,`day`),
+  CONSTRAINT `fk_streak_save_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `streak_saves`
+--
+
+LOCK TABLES `streak_saves` WRITE;
+/*!40000 ALTER TABLE `streak_saves` DISABLE KEYS */;
+/*!40000 ALTER TABLE `streak_saves` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --

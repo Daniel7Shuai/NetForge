@@ -13,7 +13,7 @@ namespace NetForge;
  */
 final class Staff
 {
-    public const PLACES = ['office' => 8, 'datacentre' => 16]; // where you can hire, and how many fit
+    public const PLACES = ['office' => 5, 'datacentre' => 10]; // where you can hire, and how many fit (none in the garage)
     public const POOL = 3;
     public const ROLES = [
         'admin' => 'Network admin',
@@ -21,6 +21,15 @@ final class Staff
         'security' => 'Security analyst',
     ];
     public const LEVELS = [1 => 'Junior', 2 => 'Associate', 3 => 'Mid-level', 4 => 'Senior', 5 => 'Principal'];
+
+    /** Principals (level 5) have an ability they can use once a week. Security's works by itself. */
+    public const PRINCIPAL = 5;
+    public const ABILITIES = [
+        'security' => ['name' => 'Streak saver', 'does' => 'Once a week, a day you miss doesn’t break your learning streak. It works by itself.'],
+        'admin' => ['name' => 'Rush hour', 'does' => 'Once a week: everything in their place earns double for 30 minutes.', 'buff' => 'rush', 'minutes' => 30],
+        'technician' => ['name' => 'Emergency cooling', 'does' => 'Once a week: their place doesn’t slow down from heat for 6 hours.', 'buff' => 'cool', 'minutes' => 360],
+    ];
+    public const WEEK = 7 * 24 * 3600;
 
     /* ---------- what each one does ---------- */
 
@@ -99,7 +108,60 @@ final class Staff
         return ['id' => (int) $r['id'], 'name' => $r['name'], 'role' => $r['role'], 'roleName' => self::ROLES[$r['role']],
             'level' => (int) $r['level'], 'levelName' => self::LEVELS[(int) $r['level']], 'salaryPct' => (int) $r['salary_pct'],
             'does' => $does, 'costs' => $costs, 'resume' => json_decode((string) $r['resume'], true) ?: [],
-            'location' => $r['location'] ?? null];
+            'location' => $r['location'] ?? null, 'ability' => self::ability($r)];
+    }
+
+    /** A principal's weekly ability: what it is, and when it's ready again. Null below principal. */
+    public static function ability(array $r): ?array
+    {
+        if ((int) $r['level'] < self::PRINCIPAL || !isset(self::ABILITIES[$r['role']])) {
+            return null;
+        }
+        $a = self::ABILITIES[$r['role']];
+        $used = isset($r['ability_used_at']) ? strtotime((string) $r['ability_used_at']) : null;
+        $wait = $used === null ? 0 : max(0, $used + self::WEEK - time());
+        return ['name' => $a['name'], 'does' => $a['does'], 'auto' => !isset($a['buff']), 'ready' => $wait === 0, 'readyIn' => $wait];
+    }
+
+    /** Uses a principal admin's or technician's ability for their place. */
+    public static function useAbility(int $userId, int $staffId): string
+    {
+        return Db::transaction(function () use ($userId, $staffId): string {
+            $s = Db::one('SELECT * FROM staff WHERE id = ? AND user_id = ? FOR UPDATE', [$staffId, $userId]);
+            if ($s === null) {
+                throw new GameError('They don’t work for you.');
+            }
+            $a = self::ability($s);
+            if ($a === null || $a['auto']) {
+                throw new GameError($a === null ? 'Only principals have an ability.' : sprintf('%s works by itself.', $a['name']));
+            }
+            if (!$a['ready']) {
+                throw new GameError(sprintf('%s can use %s again in %s.', $s['name'], $a['name'], self::waitText($a['readyIn'])));
+            }
+            $def = self::ABILITIES[$s['role']];
+            Db::exec('UPDATE staff SET ability_used_at = NOW() WHERE id = ?', [$staffId]);
+            Db::exec('REPLACE INTO user_buffs (user_id, kind, pct, expires_at) VALUES (?, ?, 100, NOW() + INTERVAL ? MINUTE)',
+                [$userId, $def['buff'] . ':' . $s['location'], $def['minutes']]);
+            $msg = sprintf('%s used %s in the %s.', $s['name'], $a['name'], strtolower(Layout::location($s['location'])['name']));
+            Rules::log($userId, 'ok', $msg . ' ' . $def['does']);
+            return $msg;
+        });
+    }
+
+    /** Active principal abilities: kind => place => seconds left ("rush" doubles income, "cool" stops heat slowing a place). */
+    public static function buffs(int $userId): array
+    {
+        $out = ['rush' => [], 'cool' => []];
+        foreach (Db::all('SELECT kind, TIMESTAMPDIFF(SECOND, NOW(), expires_at) secs FROM user_buffs WHERE user_id = ? AND expires_at > NOW() AND (kind LIKE "rush:%" OR kind LIKE "cool:%")', [$userId]) as $b) {
+            [$kind, $loc] = explode(':', $b['kind'], 2);
+            $out[$kind][$loc] = (int) $b['secs'];
+        }
+        return $out;
+    }
+
+    public static function waitText(int $secs): string
+    {
+        return $secs >= 86400 ? sprintf('%d day%s', $d = (int) ceil($secs / 86400), $d === 1 ? '' : 's') : sprintf('%d hour%s', $h = max(1, (int) ceil($secs / 3600)), $h === 1 ? '' : 's');
     }
 
     /* ---------- hiring ---------- */

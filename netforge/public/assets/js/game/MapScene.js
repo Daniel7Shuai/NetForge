@@ -115,6 +115,16 @@ export class MapScene extends Phaser.Scene {
       tex(`player-${pose}`, art.PLAYER_SIZE.w, art.PLAYER_SIZE.h, (c) => art.playerFrame(c, this.store.state.user?.avatar, pose));
       tex(`broker-${pose}`, art.PLAYER_SIZE.w, art.PLAYER_SIZE.h, (c) => art.playerFrame(c, 'broker', pose));
     }
+    for (const role of Object.keys(art.STAFF_ROLES)) {
+      art.STAFF_LOOKS.forEach((_, i) => {
+        const key = `staff-${role}-${i}`;
+        for (const pose of art.PLAYER_FRAMES) tex(`${key}-${pose}`, art.PLAYER_SIZE.w, art.PLAYER_SIZE.h, (c) => art.playerFrame(c, key, pose));
+      });
+    }
+    tex('wrench', 7, 7, (c) => { // staff at work: a little wrench over their head
+      c.fillStyle = '#05070d'; c.fillRect(0, 0, 7, 7);
+      c.fillStyle = '#ffc93d'; c.fillRect(1, 4, 2, 2); c.fillRect(2, 3, 2, 2); c.fillRect(3, 2, 2, 2); c.fillRect(4, 1, 2, 1); c.fillRect(5, 1, 1, 2);
+    });
     tex('bubble', 9, 8, (c) => { // a "psst" speech bubble
       c.fillStyle = '#05070d'; c.fillRect(0, 0, 9, 6); c.fillRect(2, 6, 2, 2);
       c.fillStyle = '#ffb43d'; c.fillRect(1, 1, 7, 4); c.fillRect(2, 5, 1, 1);
@@ -153,6 +163,7 @@ export class MapScene extends Phaser.Scene {
     const sig = devices.map((d) => `${d.id}:${d.tile_x},${d.tile_y}`).join('|') + '#' + layout.USER_FURNITURE.map((f) => `${f.id}:${f.x},${f.y}`).join('|');
     if (sig !== this.devSig) { this.devSig = sig; this.redrawRoom(devices); }
     this.syncRacks();
+    this.syncStaff();
     this.drawCables();
     this.drawSlots();
     if (this.lastTile) this.hoverTile(this.lastTile);
@@ -280,6 +291,10 @@ export class MapScene extends Phaser.Scene {
     if (g) { // a slow cyan pulse round the rack, two tiles tall
       const a = reduceMotion ? 0.9 : 0.45 + 0.45 * Math.sin(time / 260);
       this.guideG.lineStyle(1, 0x2be3ff, a).strokeRect(g.x * TILE - 1.5, g.y * TILE - 1.5, TILE + 3, TILE * 2 + 3);
+    }
+    for (const n of this.staff?.values() || []) {
+      n.spr.setDepth(n.spr.y + 1);
+      n.tool.setPosition(n.spr.x + 4, n.spr.y - 21).setDepth(7000);
     }
     if (this.npc) {
       const { spr, bubble } = this.npc;
@@ -410,6 +425,77 @@ export class MapScene extends Phaser.Scene {
     for (let x = box.x - 1; x <= box.x + box.w; x++) goals.push({ x, y: box.y + box.h }, { x, y: box.y - 1 });
     for (let y = box.y; y < box.y + box.h; y++) goals.push({ x: box.x - 1, y }, { x: box.x + box.w, y });
     return this.walkTo(goals);
+  }
+
+  /* ---------- staff: they walk the place they work in, from rack to rack, the way the player does ---------- */
+
+  syncStaff() {
+    this.staff ??= new Map();
+    const here = this.store.state.user?.location;
+    const team = (this.store.state.staff?.team || []).filter((m) => m.location === here);
+    const keep = new Set(team.map((m) => m.id));
+    for (const [id, n] of this.staff) if (!keep.has(id)) { n.gone = true; n.spr.destroy(); n.tool.destroy(); this.staff.delete(id); }
+    for (const m of team) {
+      if (this.staff.has(m.id)) { this.staff.get(m.id).member = m; continue; }
+      const key = `staff-${m.role}-${m.id % art.STAFF_LOOKS.length}`;
+      if (!this.anims.exists(`${key}-walk`)) {
+        this.anims.create({ key: `${key}-idle`, frames: [{ key: `${key}-idle0` }, { key: `${key}-idle1` }], frameRate: 2, repeat: -1 });
+        this.anims.create({ key: `${key}-walk`, frames: [{ key: `${key}-walk1` }, { key: `${key}-walk0` }, { key: `${key}-walk2` }, { key: `${key}-walk0` }], frameRate: 8, repeat: -1 });
+      }
+      const start = this.openTileNear(layout.LOC.spawn || { x: 10, y: 6 }, m.id);
+      const spr = this.add.sprite(start.x * TILE + 8, start.y * TILE + 15, `${key}-idle0`).setOrigin(0.5, 1);
+      if (!reduceMotion) spr.play(`${key}-idle`);
+      const n = { member: m, key, spr, tool: this.add.image(0, 0, 'wrench').setOrigin(0.5, 1).setVisible(false), tile: start, walkId: 0 };
+      this.staff.set(m.id, n);
+      this.time.delayedCall(400 + (m.id % 7) * 450, () => this.staffThink(n));
+    }
+  }
+
+  /** An open tile near a spot, picked a little differently for each member of staff. */
+  openTileNear(at, seed) {
+    for (let r = 0; r < 8; r++) {
+      const ring = [];
+      for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && this.walkable(at.x + dx, at.y + dy)) ring.push({ x: at.x + dx, y: at.y + dy });
+      if (ring.length) return ring[seed % ring.length];
+    }
+    return at;
+  }
+
+  /** Picks the next rack to work on and walks there, then works a while. */
+  staffThink(n) {
+    if (n.gone) return;
+    const racks = this.store.state.racks || [];
+    let goals;
+    if (racks.length) {
+      const r = racks[Math.floor(Math.random() * racks.length)];
+      goals = [{ x: r.x, y: r.y + 2 }, { x: r.x - 1, y: r.y + 1 }, { x: r.x + 1, y: r.y + 1 }];
+    } else {
+      goals = [this.openTileNear({ x: Math.floor(Math.random() * layout.COLS), y: Math.floor(Math.random() * layout.ROWS) }, n.member.id)];
+    }
+    const path = this.pathFrom(n.tile, goals, this.tile);
+    if (!path) { this.time.delayedCall(2000, () => this.staffThink(n)); return; }
+    n.tool.setVisible(false);
+    const id = ++n.walkId;
+    if (!reduceMotion && path.length) n.spr.play(`${n.key}-walk`, true);
+    const step = (i) => {
+      if (n.gone || id !== n.walkId) return;
+      if (i >= path.length) {
+        if (!reduceMotion) n.spr.play(`${n.key}-idle`, true);
+        if (racks.length) n.tool.setVisible(true); // at the rack, working on the servers
+        this.time.delayedCall(3000 + Math.random() * 5000, () => this.staffThink(n));
+        return;
+      }
+      const t = path[i];
+      if (t.x !== n.tile.x) n.spr.setFlipX(t.x < n.tile.x);
+      n.tile = t;
+      this.tweens.add({ targets: n.spr, x: t.x * TILE + 8, y: t.y * TILE + 15, duration: reduceMotion ? 0 : 170, onComplete: () => step(i + 1) });
+    };
+    step(0);
+  }
+
+  staffAt(tile) {
+    for (const n of this.staff?.values() || []) if (n.tile.x === tile.x && (tile.y === n.tile.y || tile.y === n.tile.y - 1)) return n.member;
+    return null;
   }
 
   /* ---------- the broker: a character who trails the player ---------- */
@@ -560,6 +646,11 @@ export class MapScene extends Phaser.Scene {
       : layout.LOC.furniture?.find((f) => (f.type === 'workbench' || f.type === 'pcdesk') && tile.y === f.y && tile.x >= f.x && tile.x < f.x + layout.FOOTPRINTS[f.type][0]);
     if (fixture) { this.useFixture(fixture); return; }
     if (this.npcAt(tile) && !this.store.placingItem()) { this.store.npcClicked?.(); return; }
+    const member = !this.store.placingItem() && this.store.state.tool === 'select' && this.staffAt(tile);
+    if (member) {
+      this.store.log('info', `${member.name}, ${member.levelName.toLowerCase()} ${member.roleName.toLowerCase()}: ${member.does.charAt(0).toLowerCase()}${member.does.slice(1)}.${member.ability ? ` Principal ability: ${member.ability.name}.` : ''}`);
+      return;
+    }
     // point and click: open floor with nothing in hand means "walk there"
     if (!device && !this.store.placingItem() && this.store.state.tool === 'select' && !this.store.state.cableDraft) {
       this.store.set({ picker: null });

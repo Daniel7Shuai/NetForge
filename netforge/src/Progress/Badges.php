@@ -51,8 +51,9 @@ final class Badges
             return $cache[$userId];
         }
         $days = array_column(Db::all(
-            'SELECT DISTINCT DATE(created_at) d FROM attempts WHERE user_id = ? AND correct = 1 AND created_at >= CURDATE() - INTERVAL 400 DAY ORDER BY d DESC',
-            [$userId]
+            'SELECT DISTINCT d FROM (SELECT DATE(created_at) d FROM attempts WHERE user_id = ? AND correct = 1 AND created_at >= CURDATE() - INTERVAL 400 DAY
+                                     UNION SELECT day FROM streak_saves WHERE user_id = ?) x ORDER BY d DESC',
+            [$userId, $userId]
         ), 'd');
         $today = date('Y-m-d');
         $yesterday = date('Y-m-d', strtotime('-1 day'));

@@ -1359,3 +1359,11 @@ button.wb-part.held { background: rgba(43, 227, 255, .14); box-shadow: inset 2px
 .streak-week li.now { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber) inset; }
 .streak-week li:last-child { background: rgba(255, 201, 61, .08); }
 @media (max-width: 640px) { .streak-week { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.team li:has(.ability) { flex-wrap: wrap; }
+.team .ability { flex: 1 0 100%; display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 8px 10px; border: 1px solid rgba(255, 201, 61, .4); border-radius: var(--r-sm); background: rgba(255, 201, 61, .07); font-size: 13px; }
+.team .ability > i { color: var(--amber); font-size: 18px; }
+.team .ability > div { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.team .ability span { color: var(--ink-dim); }
+.team .ability > span, .team .ability > button { margin-left: auto; white-space: nowrap; }
+.team .ability .on { color: var(--lime); }
+.cv .does.principal { color: var(--amber); }
