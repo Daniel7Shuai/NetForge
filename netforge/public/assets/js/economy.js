@@ -60,29 +60,48 @@ export function mountEconomy(store) {
   // a few frames a second is enough to look alive without burning battery
   setInterval(() => { if (!document.hidden) draw(); }, 120);
 
-  /* ---- coins popping out of earning devices ---- */
-  const lastPop = new Map(); // device id -> time of its last coin
+  /* ---- coins popping out of earning gear: one per device, or one per row of racks side by side ---- */
+  const lastPop = new Map(); // group key -> time of its last coin
+  function groups() {
+    const out = [], rows = new Map();
+    for (const d of store.state.devices || []) {
+      if (!(d.earning > 0)) continue;
+      const px = devicePixel(d);
+      if (d.rackU == null) { out.push({ key: `d${d.id}`, x0: px.x, x1: px.x + px.w, y: px.y, earning: d.earning }); continue; }
+      const k = `${d.tile_x},${d.tile_y}`;
+      const r = rows.get(k) || { tx: d.tile_x, ty: d.tile_y, x0: px.x, x1: px.x + px.w, y: px.y, earning: 0 };
+      r.earning += d.earning;
+      r.y = Math.min(r.y, px.y);
+      rows.set(k, r);
+    }
+    const racks = [...rows.values()].sort((a, b) => a.ty - b.ty || a.tx - b.tx);
+    for (const r of racks) {
+      const prev = out[out.length - 1];
+      if (prev?.ty === r.ty && prev.lastTx === r.tx - 1) {
+        prev.x1 = r.x1; prev.y = Math.min(prev.y, r.y); prev.earning += r.earning; prev.lastTx = r.tx;
+      } else out.push({ key: `r${r.tx},${r.ty}`, ty: r.ty, lastTx: r.tx, x0: r.x0, x1: r.x1, y: r.y, earning: r.earning });
+    }
+    return out;
+  }
   setInterval(() => {
     if (document.hidden || store.state.learnOpen || store.state.socialOpen || store.state.staffOpen || store.state.workshopOpen || store.state.pcOpen) return;
     const now = performance.now();
-    for (const d of store.state.devices || []) {
-      if (!(d.earning > 0)) continue;
-      // the first time a device is seen, stagger its start so coins don't all pop at once
-      if (!lastPop.has(d.id)) lastPop.set(d.id, now - POP_EVERY * ((d.id % 7) / 7));
-      if (now - lastPop.get(d.id) < POP_EVERY) continue;
-      lastPop.set(d.id, now);
-      popCoin(d, d.earning * (POP_EVERY / 1000));
+    for (const g of groups()) {
+      // the first time a group is seen, stagger its start so coins don't all pop at once
+      if (!lastPop.has(g.key)) lastPop.set(g.key, now - POP_EVERY * ((lastPop.size % 7) / 7));
+      if (now - lastPop.get(g.key) < POP_EVERY) continue;
+      lastPop.set(g.key, now);
+      popCoin(g, g.earning * (POP_EVERY / 1000));
     }
   }, 250);
 
-  function popCoin(d, amountEarned) {
-    const px = devicePixel(d);
+  function popCoin(g, amountEarned) {
     const el = document.createElement('div');
     el.className = 'coin-pop' + (reduceMotion ? ' still' : '');
     el.setAttribute('aria-hidden', 'true');
     el.innerHTML = `<i class="ti ti-coin"></i>+${fmt(amountEarned)}`;
-    el.style.left = `${((px.x + px.w / 2) / (COLS * TILE)) * 100}%`;
-    el.style.top = `${(px.y / (ROWS * TILE)) * 100}%`;
+    el.style.left = `${((g.x0 + g.x1) / 2 / (COLS * TILE)) * 100}%`;
+    el.style.top = `${(g.y / (ROWS * TILE)) * 100}%`;
     layer.append(el);
     el.addEventListener('animationend', () => el.remove());
     setTimeout(() => el.remove(), 2500); // in case the animation never runs

@@ -8,6 +8,7 @@ const KEY = 'nf.todo.open';
 /** The steps to a first server online, in order. Each says how to do it and checks itself off. */
 function serverSteps(s) {
   const all = s.workshop?.builds || [];
+  if (all.some((x) => x.power && x.network)) return [];
   // the server furthest along
   const b = [...all].sort((x, y) => score(y) - score(x))[0];
   const mounted = s.devices.filter((d) => d.rackU != null);
