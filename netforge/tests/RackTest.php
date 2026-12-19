@@ -128,6 +128,35 @@ try {
     check('unplug all pulls every cable', [$n > 0, Db::one('SELECT 1 x FROM cables WHERE a_device_id = ? OR b_device_id = ?', [$dns, $dns])], [true, null]);
     $rackId = (int) Db::one('SELECT id FROM user_furniture WHERE user_id = ? AND location = "office" AND tile_x = ? AND tile_y = ?', [$uid, $rx, $ry])['id'];
     check('a rack with gear in it stays put', str_contains(err(fn () => Gear::pickUpFurniture($uid, $rackId)), 'Empty the rack first'), true);
+
+    echo "Every server needs Ethernet and its power cable\n";
+    $servers = Db::all('SELECT code, name, ports, income_per_sec FROM item_types WHERE (FIND_IN_SET("rack", slot_kinds) AND income_per_sec > 0) OR part_kind = "chassis" OR code = "load_balancer"');
+    $missing = [];
+    foreach ($servers as $s) {
+        $kinds = array_column(json_decode($s['ports'], true), 'kind');
+        $roles = array_column(json_decode($s['ports'], true), 'role');
+        if (!in_array('copper', $kinds, true) || !in_array('inlet', $roles, true)) {
+            $missing[] = $s['code'];
+        }
+    }
+    check('all ' . count($servers) . ' server types have an Ethernet port and a power inlet', $missing, []);
+    Db::exec('DELETE FROM cables WHERE user_id = ?', [$uid]);
+    Db::exec('DELETE FROM devices WHERE user_id = ? AND rack_u IS NOT NULL', [$uid]);
+    $give('pdu');
+    $rackPdu = $id(Db::transaction(fn () => Racks::mount($uid, 'pdu', $rx, $ry, 12)));
+    $off = $on = [];
+    foreach (array_filter($servers, fn ($s) => (int) $s['income_per_sec'] > 0) as $s) {
+        Db::exec('INSERT INTO devices (user_id, item_code, label, location, tile_x, tile_y, rack_u) VALUES (?, ?, ?, "office", ?, ?, 1)', [$uid, $s['code'], 'T-' . $s['code'], $rx, $ry]);
+        $dev = (int) Db::pdo()->lastInsertId();
+        $link($isp, 'LAN', $dev, 'Eth0');
+        $off[$s['code']] = $rate();
+        Db::exec('INSERT INTO cables (user_id, cable_code, a_device_id, a_port, b_device_id, b_port, status) VALUES (?, "power", ?, "PWR", ?, "Out1", "up")', [$uid, $dev, $rackPdu]);
+        $on[$s['code']] = $rate() > 0;
+        Db::exec('DELETE FROM cables WHERE a_device_id = ? OR b_device_id = ?', [$dev, $dev]);
+        Db::exec('DELETE FROM devices WHERE id = ?', [$dev]);
+    }
+    check('online but not plugged into the PDU: none of them run', array_values(array_unique($off)), [0.0]);
+    check('plugged into the PDU: every one of them earns', array_values(array_unique($on)), [true]);
 } finally {
     Db::exec('DELETE FROM users WHERE id = ?', [$uid]);
 }
